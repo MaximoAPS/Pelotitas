@@ -49,7 +49,10 @@ func show_results(winner_id: int, local_player_id: int = 1, xp: Dictionary = {})
 	var title := Ui.label(title_text, 120, title_color, true)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
-	var sub := Ui.label(_subtitle(won, tie), 34, Ui.TEXT_DIM)
+	var sub_text := _subtitle(won, tie)
+	if won and int(xp.get("campaign_index", -1)) == Campaign.count() - 1 and int(xp.get("bonus", 0)) > 0:
+		sub_text = "¡Ganaste el torneo! Los rivales ahora suben con vos."
+	var sub := Ui.label(sub_text, 34, Ui.TEXT_DIM)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(sub)
 
@@ -81,7 +84,23 @@ func show_results(winner_id: int, local_player_id: int = 1, xp: Dictionary = {})
 	var buttons := HBoxContainer.new()
 	buttons.add_theme_constant_override("separation", 20)
 	box.add_child(buttons)
-	if not Net.is_networked():
+	var camp := int(xp.get("campaign_index", -1))
+	if camp >= 0:
+		var next := camp + 1 if won else camp
+		if won and int(xp.get("bonus", 0)) > 0:
+			var bonus_lbl := Ui.label("Primera victoria contra %s: +%d XP extra" % [Campaign.rival(camp).name, int(xp.bonus)], 30, Ui.PRIMARY)
+			bonus_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			box.add_child(bonus_lbl)
+			box.move_child(bonus_lbl, box.get_child_count() - 2)
+		if next < Campaign.count():
+			var label := "Siguiente: %s" % Campaign.rival(next).name if won else "Reintentar"
+			var go_btn := Ui.button(label, _on_campaign_pressed.bind(next), "PrimaryButton", 104, 40)
+			go_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			buttons.add_child(go_btn)
+		var ladder := Ui.button("Torneo", _on_ladder_pressed, "", 104, 40)
+		ladder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		buttons.add_child(ladder)
+	elif not Net.is_networked():
 		var again := Ui.button("Revancha", _on_restart_pressed, "PrimaryButton", 104, 40)
 		again.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		buttons.add_child(again)
@@ -165,6 +184,16 @@ func _on_restart_pressed() -> void:
 		mode = DueloPorVida.new()
 	Game.start_duel(mode)
 	Ui.go("res://scenes/duel/arena_duelo.tscn")
+
+
+func _on_campaign_pressed(index: int) -> void:
+	Game.match_config = Campaign.match_config(index, Progression.selected_pelotita())
+	_on_restart_pressed()
+
+
+func _on_ladder_pressed() -> void:
+	Game.change_state(Game.GameState.MAIN_MENU)
+	Ui.go("res://scenes/menus/campaign_screen.tscn")
 
 
 func _on_main_menu_pressed() -> void:

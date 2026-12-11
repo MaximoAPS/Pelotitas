@@ -9,6 +9,11 @@ const BallBodyScript = preload("res://scripts/combat/ball_body.gd")
 
 
 func _ready() -> void:
+	# Roster aparte: los tests no tocan la partida guardada de verdad.
+	Progression.roster_path = "user://test_roster.cfg"
+	Progression.pelotitas_data = {}
+	Progression.selected_id = ""
+	Progression.ensure_roster()
 	print("[LogicTests] Starting...")
 	var failures: Array[String] = []
 	_test_damage_formula(failures)
@@ -26,6 +31,10 @@ func _ready() -> void:
 	_test_speed_friction(failures)
 	_test_lan_address(failures)
 	_test_wall_and_shots(failures)
+	_test_ranks(failures)
+	_test_skill_tree_and_kit(failures)
+	_test_campaign(failures)
+	_test_stat_passive(failures)
 	print("[LogicTests] Done. Failures: %d" % failures.size())
 	for f in failures:
 		print("  FAIL: %s" % f)
@@ -186,8 +195,8 @@ func _test_level_up_xp(failures: Array[String]) -> void:
 		failures.append("reset_pelotita should clear XP")
 	if reset.get("learned_skills", []).size() != 1:
 		failures.append("reset_pelotita should leave 1 dominant shot")
-	if Progression.pelotitas_data.size() != 1:
-		failures.append("roster cap 1: reset should keep a single pelotita")
+	if Progression.pelotitas_data.size() > Progression.ROSTER_CAP:
+		failures.append("roster cap: reset should keep at most ROSTER_CAP pelotitas")
 
 
 func _test_accel_time(failures: Array[String]) -> void:
@@ -326,3 +335,120 @@ func _test_wall_and_shots(failures: Array[String]) -> void:
 		failures.append("new pelotita should auto-learn 1 dominant shot")
 	if created.learned_skills[0] != GameRules.basic_shot_id(int(created.dominant_element)):
 		failures.append("learned shot should match dominant element")
+
+
+func _test_ranks(failures: Array[String]) -> void:
+	var dmg := [GameRules.shot_damage_for(0, 1), GameRules.shot_damage_for(0, 2), GameRules.shot_damage_for(0, 3)]
+	if dmg != [25, 30, 35]:
+		failures.append("fuego shot damage by rank should be 25/30/35, got %s" % [dmg])
+	if not is_equal_approx(GameRules.shot_masa_for(2, 1), 1.25) or not is_equal_approx(GameRules.shot_masa_for(2, 3), 1.75):
+		failures.append("tierra shot masa by rank should be 1.25..1.75")
+	if not is_equal_approx(GameRules.shot_speed_mult(3, 1), 2.0) or not is_equal_approx(GameRules.shot_speed_mult(3, 3), 2.5):
+		failures.append("viento speed mult by rank should be 2.0..2.5")
+	if not is_equal_approx(GameRules.shot_steer_frac(1, 1), 0.07) or not is_equal_approx(GameRules.shot_steer_frac(1, 3), 0.13):
+		failures.append("agua steer by rank should be 0.07..0.13")
+	if GameRules.shot_damage_for(1, 3) != GameRules.SHOT_DAMAGE_BASE:
+		failures.append("non-fire shot damage must not scale with rank")
+	if not is_equal_approx(GameRules.rank_power(3), 1.4) or not is_equal_approx(GameRules.rank_cooldown_mult(3), 0.8):
+		failures.append("rank 3 should be x1.4 power and x0.8 cooldown")
+	var ab: UsableAbility = SkillCatalog.load_ability("bola_de_fuego")
+	ab.rank = 3
+	ab.cd_mult = 0.85
+	if not is_equal_approx(ab.effective_cooldown(), ab.cooldown * 0.8 * 0.85):
+		failures.append("effective_cooldown should combine rank and passive")
+
+
+func _test_skill_tree_and_kit(failures: Array[String]) -> void:
+	for id in SkillCatalog.SKILLS:
+		if SkillCatalog.load_ability(id) == null:
+			failures.append("skill %s has no loadable resource" % id)
+		elif SkillCatalog.load_ability(id).ability_id != id:
+			failures.append("skill %s resource ability_id mismatch" % id)
+		var u: Dictionary = SkillCatalog.info(id).get("unlock", {})
+		if not u.is_empty() and not SkillCatalog.has(str(u.id)):
+			failures.append("skill %s unlocks from unknown %s" % [id, u.id])
+	var usables := 0
+	var passives := 0
+	for id in SkillCatalog.SKILLS:
+		usables += 1 if SkillCatalog.type_of(id) == "usable" else 0
+		passives += 1 if SkillCatalog.type_of(id) == "passive" else 0
+	if usables != 13 or passives != 12:
+		failures.append("expected 12 elemental usables + Embestida and 12 passives, got %d/%d" % [usables, passives])
+	var id := "kit_probe"
+	var prev_sel := Progression.selected_id
+	var data: Dictionary = Progression.create_pelotita(id)
+	Progression.selected_id = id
+	var el := int(data.dominant_element)
+	var kit := Progression.kit_of(data)
+	if kit.loadout != [SkillCatalog.shot_id(el), SkillCatalog.DASH_ID, SkillCatalog.STARTER_SPECIAL[el]]:
+		failures.append("new pelotita kit should be shot + Embestida + starter special")
+	var second: String = SkillCatalog.tree(el).filter(func(s): return SkillCatalog.type_of(s) == "usable" and s != SkillCatalog.STARTER_SPECIAL[el])[0]
+	if Progression.upgrade_block_reason(data, second).is_empty():
+		failures.append("tier 2 usable should be locked until shot rank 2")
+	data.skill_points[el] = 3
+	if not Progression.upgrade_skill(id, SkillCatalog.shot_id(el)):
+		failures.append("should rank up shot with a point")
+	if not Progression.upgrade_skill(id, second):
+		failures.append("tier 2 usable should unlock after shot rank 2")
+	if Progression.skill_rank(data, second) != 1 or int(data.skill_points[el]) != 1:
+		failures.append("learning should set rank 1 and spend 1 point")
+	if not Progression.equip_skill(id, second, 1):
+		failures.append("should equip learned usable in slot 2")
+	kit = Progression.kit_of(data)
+	if kit.loadout[1] != second or kit.loadout[2] != SkillCatalog.STARTER_SPECIAL[el]:
+		failures.append("equip should place usable in button 2: %s" % [kit.loadout])
+	Progression.equip_skill(id, second, 2)
+	kit = Progression.kit_of(data)
+	if kit.loadout[2] != second or kit.loadout[1] != SkillCatalog.STARTER_SPECIAL[el]:
+		failures.append("equipping into the other usable slot should swap: %s" % [kit.loadout])
+	if Progression.equip_skill(id, second, 0):
+		failures.append("a usable must not go into the shot slot")
+	var bad := SkillCatalog.sanitize_kit({"loadout": ["ola", "nope", "ola"], "passive": "embestida"}, 2)
+	if bad.loadout[0] != SkillCatalog.shot_id(2) or bad.loadout[1] == bad.loadout[2] or not bad.passive.is_empty():
+		failures.append("sanitize_kit should repair bad kits: %s" % [bad])
+	Progression.pelotitas_data.erase(id)
+	Progression.selected_id = prev_sel if Progression.pelotitas_data.has(prev_sel) else ""
+	Progression.ensure_roster()
+
+
+func _test_campaign(failures: Array[String]) -> void:
+	if Campaign.count() != 10:
+		failures.append("campaign should have 10 rivals")
+	for i in Campaign.count():
+		var kit := Campaign.rival_kit(i)
+		var clean := SkillCatalog.sanitize_kit(kit, int(Campaign.rival(i).element))
+		if clean.loadout != kit.loadout or clean.passive != kit.passive:
+			failures.append("rival %d kit invalid: %s" % [i, kit])
+	var data := {"level": 1, "campaign": {"beaten": 0}}
+	if Campaign.is_unlocked(data, 1):
+		failures.append("rival 2 should start locked")
+	var bonus := Campaign.record_win(data, 0)
+	if bonus != Campaign.first_win_bonus(0) or Campaign.beaten(data) != 1:
+		failures.append("first win should give bonus and advance")
+	if Campaign.record_win(data, 0) != 0:
+		failures.append("repeat win should not give bonus")
+	var cfg := Campaign.match_config(1, data)
+	if int(cfg.bot_level) != int(Campaign.rival(1).level) or not cfg.has("bot_kit"):
+		failures.append("match_config should carry level and kit")
+	var done := {"level": 9, "campaign": {"beaten": 10}}
+	if int(Campaign.rival_stats(0, 9, true).level) != 9:
+		failures.append("after the tournament rivals should scale to player level")
+
+
+func _test_stat_passive(failures: Array[String]) -> void:
+	var p := Player.new()
+	p.ataque = 60
+	p.defensa = 50
+	p.masa = 1.0
+	var pas: PassiveAbility = SkillCatalog.load_ability("p_raices")
+	pas.apply(p)
+	if not is_equal_approx(p.masa, 1.3):
+		failures.append("Raíces should give +30%% masa, got %s" % p.masa)
+	pas.remove(p)
+	if not is_equal_approx(p.masa, 1.0) or not p.mods.is_empty():
+		failures.append("removing passive should restore masa and clear mods")
+	var asc: PassiveAbility = SkillCatalog.load_ability("p_ascuas")
+	asc.apply(p)
+	if p.ataque != 66 or not is_equal_approx(p.mod("atk"), 1.1):
+		failures.append("Ascuas should give +10%% attack, got %d" % p.ataque)
+	p.free()

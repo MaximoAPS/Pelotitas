@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ElementalSpecial" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/abilities/implementations/elemental_special.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+ability_id = "muro_de_fuego"
+ability_name = "Muro de Fuego"
+element = 0
+description = "Tres llamas quietas frente a vos que queman y frenan tiros."
+cooldown = 7.0
+ui_icon = "firewall"
+bot_range = 420.0

@@ -138,7 +138,7 @@ func _build_profile_card() -> Control:
 	var edit := Ui.button("Cambiar", _show_name_prompt.bind(false), "ChipButton", 58, 24)
 	name_row.add_child(edit)
 	var level: int = int(data.get("level", 1))
-	var sub := Ui.label("Nivel %d · %s" % [level, GameRules.element_label(el)], 30, GameRules.element_palette(el)[1])
+	var sub := Ui.label("%s · Nivel %d · %s" % [Progression.display_name_of(data), level, GameRules.element_label(el)], 30, GameRules.element_palette(el)[1])
 	info.add_child(sub)
 	var bar := ProgressBar.new()
 	bar.custom_minimum_size = Vector2(0, 30)
@@ -277,7 +277,7 @@ func _toggle_row(text: String, on: bool, on_change: Callable) -> Control:
 # --- Jugar --------------------------------------------------------------------
 
 func _on_play_pressed() -> void:
-	_start_test_duel()
+	Ui.go("res://scenes/menus/campaign_screen.tscn")
 
 
 ## Duelo local contra la IA.

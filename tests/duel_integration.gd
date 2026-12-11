@@ -5,6 +5,11 @@ const DueloPorVidaScript = preload("res://scripts/modes/duelo_por_vida.gd")
 
 
 func _ready() -> void:
+	# Roster aparte: los tests no tocan la partida guardada de verdad.
+	Progression.roster_path = "user://test_roster.cfg"
+	Progression.pelotitas_data = {}
+	Progression.selected_id = ""
+	Progression.ensure_roster()
 	var mode = DueloPorVidaScript.new()
 	Game.start_duel(mode)
 	var arena = load("res://scenes/duel/arena_duelo.tscn").instantiate()

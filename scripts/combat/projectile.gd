@@ -25,6 +25,14 @@ var kind: int = Kind.SHOT
 var size_mult: float = 1.0
 var aoe_radius: float = 0.0
 var aoe_damage: int = 0
+## Extras de las especiales (ver apply_extra): quieto, orbitando, aspecto y empuje.
+var stationary: bool = false
+var orbit_radius: float = 0.0
+var orbit_spin: float = 0.0
+var orbit_angle: float = 0.0
+var push_mult: float = 1.0
+var look: String = ""
+var _spin_rate: float = 6.0
 
 var _glow: Sprite2D
 var _core: Sprite2D
@@ -70,6 +78,22 @@ func _build_visual() -> void:
 	if kind == Kind.WAVE:
 		_glow.scale = Vector2(0.55, 1.4) * size_mult
 		_glow.rotation = direction.angle()
+	match look:
+		"rock":
+			_glow.scale = Vector2(1.05, 0.85) * (60.0 / 64.0)
+			_spin_rate = 1.2
+			_trail.visible = false
+			mat.set_shader_parameter("tint", Color(0.55, 0.42, 0.3))
+		"bubble":
+			_glow.modulate = Color(1, 1, 1, 0.75)
+			_spin_rate = 0.8
+		"tornado":
+			_glow.scale = Vector2(1.0, 0.6) * (60.0 / 64.0)
+			_spin_rate = 16.0
+		"flame":
+			_spin_rate = 10.0
+	if stationary:
+		_trail.visible = false
 
 
 func _process(_delta: float) -> void:
@@ -82,13 +106,25 @@ func _process(_delta: float) -> void:
 		pts.remove_at(0)
 	_trail.points = pts
 	if _glow and kind != Kind.WAVE:
-		_glow.rotation += _delta * 6.0
+		_glow.rotation += _delta * _spin_rate
+	if stationary and _glow:
+		_glow.modulate.a = 0.75 + 0.25 * sin(traveled_time * 9.0)
 
 
 func _physics_process(delta: float) -> void:
-	if steer_frac > 0.0:
-		_steer_toward_enemy(delta)
-	position += direction * speed * delta
+	if orbit_radius > 0.0:
+		var center = _owner_body()
+		if center == null:
+			queue_free()
+			return
+		orbit_angle += orbit_spin * delta
+		var target: Vector2 = center.global_position + Vector2.from_angle(orbit_angle) * orbit_radius
+		direction = Vector2.from_angle(orbit_angle + PI * 0.5 * signf(orbit_spin))
+		global_position = target
+	elif not stationary:
+		if steer_frac > 0.0:
+			_steer_toward_enemy(delta)
+		position += direction * speed * delta
 	traveled_time += delta
 	if traveled_time >= lifetime:
 		_explode(false)
@@ -101,11 +137,12 @@ func _explode(on_wall: bool) -> void:
 		return
 	var arena := get_parent()
 	var pal := GameRules.element_palette(shot_element)
-	if kind == Kind.FIREBALL:
-		Fx.burst(arena, global_position, pal[0], 26, 420.0, 7.0, 0.55)
+	if aoe_radius > 0.0:
+		var big := aoe_radius >= 100.0
+		Fx.burst(arena, global_position, pal[0], 26 if big else 12, 420.0 if big else 260.0, 7.0, 0.55)
 		Fx.ring(arena, global_position, pal[1], aoe_radius, 0.4, 8.0)
-		Fx.shake(self, 0.35)
-		Sfx.play("explode")
+		Fx.shake(self, 0.35 if big else 0.15)
+		Sfx.play("explode", 1.0 if big else 0.6)
 		_apply_aoe()
 	elif on_wall:
 		Fx.burst(arena, global_position, pal[0], 10, 220.0, 4.0, 0.35)
@@ -134,6 +171,8 @@ func _apply_aoe() -> void:
 
 func _on_body_entered(body: Node2D) -> void:
 	if body is StaticBody2D:
+		if stationary or orbit_radius > 0.0:
+			return
 		_explode(true)
 		queue_free()
 		return
@@ -149,11 +188,11 @@ func _on_body_entered(body: Node2D) -> void:
 		var shot_v := direction * speed
 		var n := body.global_position - global_position
 		var deltas := GameRules.elastic_deltas(body.velocity, body.masa, shot_v, masa, n)
-		var impact: Vector2 = deltas.a
+		var impact: Vector2 = deltas.a * push_mult
 		var final_damage = GameRules.compute_shot_damage(
 			shot_damage, owner_ataque, body.defensa, masa, masa_inicial
 		)
-		if kind == Kind.FIREBALL:
+		if kind == Kind.FIREBALL or aoe_radius > 0.0:
 			body.take_damage(final_damage, owner_id, impact, "fireball")
 			_explode(false)
 			queue_free()
@@ -217,6 +256,35 @@ func initialize(spawn_pos: Vector2, spawn_dir: Vector2, owner_peer_id: int, ataq
 			pierce = true
 			lifetime = GameRules.WAVE_LIFETIME
 	_sync_mass_visual()
+
+
+## Ajustes de las especiales. Claves: size, life, pierce, steer, stationary,
+## orbit (radio), spin (rad/s), phase (ángulo inicial), aoe (radio), aoe_dmg, push, look.
+func apply_extra(extra: Dictionary) -> void:
+	if extra.is_empty():
+		return
+	size_mult = float(extra.get("size", size_mult))
+	lifetime = float(extra.get("life", lifetime))
+	pierce = bool(extra.get("pierce", pierce))
+	steer_frac = float(extra.get("steer", steer_frac))
+	stationary = bool(extra.get("stationary", false))
+	orbit_radius = float(extra.get("orbit", 0.0))
+	orbit_spin = float(extra.get("spin", 4.0))
+	orbit_angle = float(extra.get("phase", 0.0))
+	aoe_radius = float(extra.get("aoe", aoe_radius))
+	aoe_damage = int(extra.get("aoe_dmg", aoe_damage))
+	push_mult = float(extra.get("push", 1.0))
+	look = str(extra.get("look", ""))
+	_sync_mass_visual()
+
+
+func _owner_body() -> Node2D:
+	if source_player != null and is_instance_valid(source_player):
+		return source_player
+	for node in get_tree().get_nodes_in_group("players"):
+		if node is Player and node.get_multiplayer_authority() == owner_id:
+			return node
+	return null
 
 
 func _same_side(other: Projectile) -> bool:

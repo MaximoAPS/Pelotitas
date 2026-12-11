@@ -51,6 +51,9 @@ var _aim_hint: Line2D
 var brain: BotBrain = null
 var visual: BallVisual
 var _mood_t: float = 0.0
+## Modificadores de la pasiva equipada (ver StatPassive).
+var mods: Dictionary = {}
+var _regen_acc: float = 0.0
 
 
 func _ready() -> void:
@@ -78,7 +81,11 @@ func _acceleration(max_speed: float) -> float:
 
 
 func _max_speed_px() -> float:
-	return speed_m_s * GameRules.PIXELS_PER_METER
+	return speed_m_s * GameRules.PIXELS_PER_METER * mod("vmax")
+
+
+func mod(key: String, default_value: float = 1.0) -> float:
+	return float(mods.get(key, default_value))
 
 
 ## Pad + friction. Parallel accel cannot be positive while faster than vmax.
@@ -183,11 +190,23 @@ func _physics_process(delta: float) -> void:
 		_handle_input(delta)
 	else:
 		_handle_dummy_ai(delta)
+	_tick_regen(delta)
 	pre_slide_velocity = velocity
 	_pre_slide_frame = Engine.get_physics_frames()
 	move_and_slide()
 	_handle_wall_collisions(pre_slide_velocity)
 	_handle_player_collisions()
+
+
+func _tick_regen(delta: float) -> void:
+	var regen := mod("regen", 0.0)
+	if regen <= 0.0 or current_health <= 0 or current_health >= max_health or _controls_blocked():
+		return
+	_regen_acc += regen * delta
+	if _regen_acc >= 1.0:
+		var whole := int(_regen_acc)
+		_regen_acc -= whole
+		heal(whole)
 
 
 func _handle_input(delta: float) -> void:
@@ -256,6 +275,9 @@ func take_damage(amount: int, attacker_id: int = -1, impact: Vector2 = Vector2.Z
 		return
 	if current_health <= 0 or amount <= 0:
 		return
+	var mult := mod("dmg_taken") * (mod("wall_dmg") if source == "wall" else 1.0)
+	if not is_equal_approx(mult, 1.0):
+		amount = maxi(1, int(round(amount * mult)))
 	damage_stats[source] = int(damage_stats.get(source, 0)) + mini(amount, current_health)
 	current_health = max(0, current_health - amount)
 	print("[Player] %s recibió %d de daño, vida: %d/%d" % [pelotita_id, amount, current_health, max_health])
@@ -430,9 +452,11 @@ func _handle_player_collisions() -> void:
 		if collider is Player and collider != self:
 			_apply_elastic_collision(collider, collision)
 			
-			# Trigger de colisión con jugador para habilidades
+			# Trigger de colisión para las habilidades de ambos (cada una se protege de repetir).
 			if loadout:
 				loadout.trigger_on_collide_player(self, collider)
+			if collider.loadout and (Net.is_offline() or Net.has_authority(collider)):
+				collider.loadout.trigger_on_collide_player(collider, self)
 
 
 ## Aplica respuesta de colisión elástica entre dos pelotitas

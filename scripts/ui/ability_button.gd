@@ -109,29 +109,4 @@ func _draw() -> void:
 
 
 func _draw_icon(c: Vector2, s: float, col: Color) -> void:
-	match icon:
-		"dash":
-			for k in [-0.45, 0.25]:
-				var o := c + Vector2(s * k, 0)
-				draw_polyline(PackedVector2Array([o + Vector2(-s * 0.3, -s * 0.6), o + Vector2(s * 0.3, 0), o + Vector2(-s * 0.3, s * 0.6)]), col, s * 0.22, true)
-		"fireball":
-			draw_circle(c + Vector2(s * 0.15, s * 0.15), s * 0.5, col)
-			for a in [-2.4, -1.9, -2.9]:
-				var d := Vector2(cos(a), sin(a))
-				draw_line(c + d * s * 0.4, c + d * s * 1.05, col, s * 0.2, true)
-		"wave":
-			for k in 3:
-				var o := c + Vector2(-s * 0.55 + k * s * 0.45, 0)
-				draw_arc(o, s * 0.6, -0.9, 0.9, 12, col, s * 0.16, true)
-		"quake":
-			draw_polyline(PackedVector2Array([c + Vector2(-s, s * 0.2), c + Vector2(-s * 0.45, -s * 0.3), c + Vector2(0, s * 0.3), c + Vector2(s * 0.45, -s * 0.3), c + Vector2(s, s * 0.2)]), col, s * 0.2, true)
-			draw_arc(c + Vector2(0, s * 0.2), s * 1.1, PI * 1.15, PI * 1.85, 16, Color(col, 0.6), s * 0.1, true)
-		"gust":
-			for a in [-0.35, 0.0, 0.35]:
-				var d := Vector2(cos(a), sin(a))
-				draw_line(c - d * s * 0.7, c + d * s * 0.9, col, s * 0.16, true)
-				draw_circle(c + d * s * 0.9, s * 0.16, col)
-		_:
-			draw_circle(c + Vector2(s * 0.3, 0), s * 0.42, col)
-			for k in [-0.35, 0.0, 0.35]:
-				draw_line(c + Vector2(-s * 0.9, s * k), c + Vector2(-s * 0.15, s * k * 0.6), Color(col, 0.7), s * 0.13, true)
+	SkillIcon.draw(self, icon, c, s, col)

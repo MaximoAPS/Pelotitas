@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ElementalSpecial" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/abilities/implementations/elemental_special.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+ability_id = "torbellino"
+ability_name = "Torbellino"
+element = 1
+description = "Dos gotas giran a tu alrededor: pegan y te cubren."
+cooldown = 8.0
+ui_icon = "whirl"
+bot_range = 260.0

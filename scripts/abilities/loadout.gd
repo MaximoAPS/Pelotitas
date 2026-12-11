@@ -36,9 +36,24 @@ func equip_passive(ability: PassiveAbility) -> bool:
 	
 	if owner_player:
 		passive_ability.apply(owner_player)
+	refresh_cooldown_mods()
 	
 	print("[Loadout] Equipada habilidad pasiva: %s" % ability.ability_name)
 	return true
+
+
+## Pasa a cada botón el multiplicador de recarga que le toca según la pasiva.
+func refresh_cooldown_mods() -> void:
+	var mods: Dictionary = passive_ability.stat_modifiers if passive_ability else {}
+	for ability in usable_abilities:
+		if ability == null:
+			continue
+		if ability is DashAbility:
+			ability.cd_mult = float(mods.get("cd_dash", 1.0))
+		elif ability is ElementalSpecial:
+			ability.cd_mult = float(mods.get("cd_special", 1.0))
+		else:
+			ability.cd_mult = 1.0
 
 
 ## Usa una habilidad del slot (0-2) con dirección de apuntado

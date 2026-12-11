@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ElementalSpecial" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/abilities/implementations/elemental_special.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+ability_id = "muro_de_tierra"
+ability_name = "Muro de Tierra"
+element = 2
+description = "Tres rocas que paran los tiros enemigos."
+cooldown = 8.0
+ui_icon = "rockwall"
+bot_range = 600.0

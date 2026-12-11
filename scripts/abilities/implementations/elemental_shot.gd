@@ -18,6 +18,7 @@ func execute(caster, aim_direction: Vector2) -> void:  # caster is Player type
 		return
 	var el := int(element)
 	var spawn_pos = caster.global_position + aim_direction.normalized() * GameRules.PROJECTILE_SPAWN_OFFSET
-	var speed_px := GameRules.shot_speed_px(caster.speed_m_s * GameRules.PIXELS_PER_METER, el)
-	arena.fire_projectile(caster, self, spawn_pos, aim_direction, el, GameRules.shot_damage_for(el), GameRules.shot_masa_for(el), speed_px, Projectile.Kind.SHOT)
+	var speed_px: float = GameRules.shot_speed_px(caster.speed_m_s * GameRules.PIXELS_PER_METER, el, rank) * caster.mod("shot_speed")
+	var extra := {"steer": GameRules.shot_steer_frac(el, rank)}
+	arena.fire_projectile(caster, self, spawn_pos, aim_direction, el, GameRules.shot_damage_for(el, rank), GameRules.shot_masa_for(el, rank), speed_px, Projectile.Kind.SHOT, extra)
 	caster.on_ability_used(0, el)

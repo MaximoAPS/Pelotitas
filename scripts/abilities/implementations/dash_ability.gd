@@ -27,5 +27,6 @@ func on_collide_player(self_player, other_player) -> void:
 	if not is_dashing():
 		return
 	_until = 0.0
-	var dmg := GameRules.compute_shot_damage(GameRules.DASH_RAM_DAMAGE, self_player.ataque, other_player.defensa, 1.0, 1.0)
+	var base := int(round(GameRules.DASH_RAM_DAMAGE * power() * self_player.mod("ram")))
+	var dmg := GameRules.compute_shot_damage(base, self_player.ataque, other_player.defensa, 1.0, 1.0)
 	other_player.take_damage(dmg, self_player.get_combat_id(), Vector2.ZERO, "ram")

@@ -114,6 +114,41 @@ func veil(alpha: float = 0.72) -> ColorRect:
 	return v
 
 
+## Arma una pantalla de menú: fondo con pelotitas, velo, barra con Volver y título.
+## Devuelve el contenedor vertical donde va el contenido.
+func screen(host: Control, title: String, back: Callable, balls: int = 3) -> VBoxContainer:
+	host.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var bg := MenuBackdrop.new()
+	bg.ball_count = balls
+	host.add_child(bg)
+	var shade := veil(0.5)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	host.add_child(shade)
+	var root := VBoxContainer.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.offset_left = 48
+	root.offset_top = 32
+	root.offset_right = -48
+	root.offset_bottom = -32
+	root.add_theme_constant_override("separation", 20)
+	host.add_child(root)
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 20)
+	root.add_child(top)
+	var b := button("‹ Volver", back, "GhostButton", 84, 32)
+	b.custom_minimum_size.x = 220
+	b.set_meta("back", true)
+	top.add_child(b)
+	var t := label(title, 64, TEXT, true)
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	top.add_child(t)
+	var spacer := Control.new()
+	spacer.custom_minimum_size = Vector2(220, 0)
+	top.add_child(spacer)
+	return root
+
+
 ## Animación de aparición con rebote para diálogos y títulos.
 func pop_in(c: CanvasItem, delay: float = 0.0) -> void:
 	if c is Control:

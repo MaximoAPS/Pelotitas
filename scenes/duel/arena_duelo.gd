@@ -314,7 +314,10 @@ func _spawn_local_players(spawn_positions: Array[Vector2]) -> void:
 		player2.brain = BotBrain.new(float(cfg.get("bot_skill", 0.45)), str(cfg.get("bot_style", "balanced")))
 		players_node.add_child(player2)
 		var dummy_el := int(cfg.get("bot_element", (Progression.selected_element() + 2) % 4))
-		_setup_loadout(player2, dummy_el, cfg.get("bot_stats", {}))
+		var bot_raw: Dictionary = cfg.get("bot_stats", {}).duplicate()
+		if cfg.has("bot_kit"):
+			bot_raw["kit"] = cfg.bot_kit
+		_setup_loadout(player2, dummy_el, bot_raw)
 		players.append(player2)
 	
 	# Calcular media geométrica y normalizar velocidades
@@ -346,6 +349,7 @@ func _spawn_networked_player(peer_id: int, spawn_pos: Vector2, player_index: int
 	data["spawn_pos"] = spawn_pos
 	data["nickname"] = str(info.get("nickname", "Jugador%d" % peer_id))
 	data["element"] = int(info.get("element", Progression.selected_element() if peer_id == Net.local_peer_id else 0))
+	data["kit"] = info.get("kit", {})
 	player_spawner.spawn(data)
 
 
@@ -407,11 +411,14 @@ func _shot_for_element(element: int) -> Resource:
 
 func _setup_loadout(player: Player, element: int, raw: Dictionary = {}) -> void:
 	var loadout = Loadout.new()
-	var shot = _shot_for_element(element)
-	if shot:
-		loadout.equip_usable(shot.duplicate(), 0)
-	loadout.equip_usable(embestida.duplicate(), 1)
-	loadout.equip_usable(SPECIALS[clampi(element, 0, 3)].duplicate(), 2)
+	var kit := SkillCatalog.sanitize_kit(raw.get("kit", null), element)
+	for slot in 3:
+		var id: String = kit.loadout[slot]
+		var ab = SkillCatalog.load_ability(id)
+		if ab == null:
+			ab = _fallback_ability(slot, element)
+		ab.rank = int(kit.ranks.get(id, 1))
+		loadout.equip_usable(ab, slot)
 	player.set_loadout(loadout)
 	var stats := GameRules.combat_stats_from(raw)
 	player.ataque = int(stats.ataque)
@@ -422,10 +429,24 @@ func _setup_loadout(player: Player, element: int, raw: Dictionary = {}) -> void:
 	player.max_health = GameRules.max_health_from_bonus(int(stats.bonus_hp))
 	player.current_health = player.max_health
 	player.set_element_visual(element)
-	print("[ArenaDuelo] Loadout %s para %s ATK %s DEF %s SPD %s" % [
-		GameRules.shot_name(element), player.pelotita_id, player.ataque, player.defensa, player.velocidad,
+	if not str(kit.passive).is_empty():
+		var pas = SkillCatalog.load_ability(kit.passive)
+		if pas is PassiveAbility:
+			loadout.equip_passive(pas)
+	print("[ArenaDuelo] Kit %s para %s ATK %s DEF %s SPD %s pasiva '%s'" % [
+		kit.loadout, player.pelotita_id, player.ataque, player.defensa, player.velocidad, kit.passive,
 	])
 	loadout.trigger_on_equip()
+
+
+func _fallback_ability(slot: int, element: int) -> Resource:
+	match slot:
+		0:
+			return _shot_for_element(element).duplicate()
+		1:
+			return embestida.duplicate()
+		_:
+			return SPECIALS[clampi(element, 0, 3)].duplicate()
 
 
 func _process(delta: float) -> void:
@@ -464,12 +485,13 @@ func spawn_projectile(projectile: Projectile) -> void:
 
 
 ## Punto único para disparar: local o replicado por red.
-func fire_projectile(caster: Player, ability: UsableAbility, pos: Vector2, dir: Vector2, el: int, d: int, masa: float, speed_px: float, kind: int) -> void:
+func fire_projectile(caster: Player, ability: UsableAbility, pos: Vector2, dir: Vector2, el: int, d: int, masa: float, speed_px: float, kind: int, extra: Dictionary = {}) -> void:
 	if Net.is_networked():
-		_spawn_projectile_networked.rpc(pos, dir, caster.get_multiplayer_authority(), caster.ataque, el, d, masa, speed_px, kind)
+		_spawn_projectile_networked.rpc(pos, dir, caster.get_multiplayer_authority(), caster.ataque, el, d, masa, speed_px, kind, extra)
 		return
 	var projectile: Projectile = PROJECTILE_SCENE.instantiate()
 	projectile.initialize(pos, dir, caster.get_multiplayer_authority(), caster.ataque, ability, caster, el, d, masa, speed_px, kind)
+	projectile.apply_extra(extra)
 	spawn_projectile(projectile)
 
 
@@ -534,7 +556,15 @@ func _on_duel_ended(winner_id: int) -> void:
 	Sfx.play("win" if won else "lose", 0.9, 0.0)
 	var before: Dictionary = Progression.selected_pelotita().duplicate(true)
 	var opp_level := int(Game.match_config.get("bot_level", 1))
-	var result: Dictionary = Progression.award_xp_for_match(Progression.selected_id, won, opp_level)
+	var bonus := 0
+	var camp := int(Game.match_config.get("campaign_index", -1))
+	if won and camp >= 0 and not Net.is_networked():
+		bonus = Campaign.record_win(Progression.selected_pelotita(), camp)
+	var result: Dictionary = Progression.award_xp_for_match(Progression.selected_id, won, opp_level, bonus)
+	result["bonus"] = bonus
+	if camp >= 0 and not Net.is_networked():
+		result["campaign_index"] = camp
+		result["campaign_beaten"] = Campaign.beaten(Progression.selected_pelotita())
 	result["before_level"] = int(before.get("level", 1))
 	result["before_xp"] = int(before.get("experience", 0))
 	result["points"] = _points_gained(before.get("skill_points", {}), Progression.selected_pelotita().get("skill_points", {}))
@@ -562,7 +592,8 @@ func _spawn_projectile_networked(
 	d: int = 20,
 	masa_stat: float = 1.0,
 	speed_px: float = 0.0,
-	kind: int = 0
+	kind: int = 0,
+	extra: Dictionary = {}
 ) -> void:
 	var projectile = PROJECTILE_SCENE.instantiate()
 	if projectile is Projectile:
@@ -579,6 +610,7 @@ func _spawn_projectile_networked(
 			speed_px,
 			kind
 		)
+		projectile.apply_extra(extra)
 		projectile.set_multiplayer_authority(owner_id)
 		spawn_projectile(projectile)
 		print("[ArenaDuelo] Proyectil spawneado en red: owner=%d, pos=%v" % [owner_id, spawn_pos])

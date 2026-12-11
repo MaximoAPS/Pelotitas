@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ElementalSpecial" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/abilities/implementations/elemental_special.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+ability_id = "vendaval"
+ability_name = "Vendaval"
+element = 3
+description = "Soplo alrededor tuyo: borra tiros cercanos y empuja."
+cooldown = 6.0
+ui_icon = "gale"
+bot_range = 280.0

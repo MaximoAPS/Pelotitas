@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ElementalSpecial" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/abilities/implementations/elemental_special.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+ability_id = "tornado"
+ability_name = "Tornado"
+element = 3
+description = "Remolino que persigue al rival."
+cooldown = 6.0
+ui_icon = "tornado"
+bot_range = 1100.0

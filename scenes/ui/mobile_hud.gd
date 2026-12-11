@@ -84,7 +84,7 @@ func update_cooldowns(loadout) -> void:
 	for i in 3:
 		var ab = loadout.usable_abilities[i]
 		if ab != null:
-			_buttons[i].set_cooldown(ab.get_cooldown_remaining(), ab.cooldown)
+			_buttons[i].set_cooldown(ab.get_cooldown_remaining(), ab.effective_cooldown())
 
 
 func set_player_info(side: int, nick: String, element: int) -> void:

@@ -14,6 +14,10 @@ class_name UsableAbility
 @export var bot_range: float = 1400.0
 
 var last_use_time: float = -999.0
+## Rango 1–3 (lo fija el loadout al armar la partida).
+var rank: int = 1
+## Multiplicador de recarga por pasivas (1 = sin cambio).
+var cd_mult: float = 1.0
 
 
 func get_ability_type() -> String:
@@ -32,14 +36,19 @@ func try_use(caster, aim_direction: Vector2 = Vector2.RIGHT) -> bool:  # caster 
 
 
 func can_use() -> bool:
-	var current_time = Game.clock
-	return (current_time - last_use_time) >= cooldown
+	return (Game.clock - last_use_time) >= effective_cooldown()
 
 
 func get_cooldown_remaining() -> float:
-	var current_time = Game.clock
-	var remaining = cooldown - (current_time - last_use_time)
-	return max(0.0, remaining)
+	return maxf(0.0, effective_cooldown() - (Game.clock - last_use_time))
+
+
+func effective_cooldown() -> float:
+	return cooldown * GameRules.rank_cooldown_mult(rank) * cd_mult
+
+
+func power() -> float:
+	return GameRules.rank_power(rank)
 
 
 ## Override en habilidades concretas

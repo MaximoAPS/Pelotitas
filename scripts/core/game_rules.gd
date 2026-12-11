@@ -22,6 +22,13 @@ const SHOT_MASA_TIERRA: float = 1.5
 const SHOT_SPEED_MULT: float = 1.5
 const SHOT_SPEED_MULT_VIENTO: float = 2.25
 const SHOT_STEER_FRAC_AGUA: float = 0.1
+## Cambio por rango del disparo básico (rango 2 = valores de arriba).
+const SHOT_RANK_FUEGO_DAMAGE: int = 5
+const SHOT_RANK_TIERRA_MASA: float = 0.25
+const SHOT_RANK_VIENTO_SPEED: float = 0.25
+const SHOT_RANK_AGUA_STEER: float = 0.03
+const RANK_POWER_STEP: float = 0.2
+const RANK_COOLDOWN_STEP: float = 0.1
 ## Agua>Fuego>Tierra>Aire>Agua: masa × esto solo para la cuenta, después se revierte.
 const ELEMENT_ADVANTAGE_MULT: float = 2.0
 const HP_BASE: int = 100
@@ -216,24 +223,43 @@ static func wall_damage_scale(steps: int) -> float:
 	return 1.0 + WALL_DAMAGE_STEP * float(clampi(steps, 0, SHRINK_MAX_STEPS))
 
 
-static func shot_damage_for(element: int) -> int:
-	return SHOT_DAMAGE_FUEGO if element == 0 else SHOT_DAMAGE_BASE
+## Disparo básico por elemento y rango (1–3). El rango 2 es el valor de referencia del GDD.
+## Cada elemento mejora solo su rasgo: Fuego daño, Tierra masa, Viento velocidad, Agua guiado.
+static func shot_damage_for(element: int, rank: int = 2) -> int:
+	if element == 0:
+		return SHOT_DAMAGE_FUEGO + SHOT_RANK_FUEGO_DAMAGE * (clampi(rank, 1, 3) - 2)
+	return SHOT_DAMAGE_BASE
 
 
-static func shot_masa_for(element: int) -> float:
-	return SHOT_MASA_TIERRA if element == 2 else SHOT_MASA_BASE
+static func shot_masa_for(element: int, rank: int = 2) -> float:
+	if element == 2:
+		return SHOT_MASA_TIERRA + SHOT_RANK_TIERRA_MASA * float(clampi(rank, 1, 3) - 2)
+	return SHOT_MASA_BASE
 
 
-static func shot_speed_mult(element: int) -> float:
-	return SHOT_SPEED_MULT_VIENTO if element == 3 else SHOT_SPEED_MULT
+static func shot_speed_mult(element: int, rank: int = 2) -> float:
+	if element == 3:
+		return SHOT_SPEED_MULT_VIENTO + SHOT_RANK_VIENTO_SPEED * float(clampi(rank, 1, 3) - 2)
+	return SHOT_SPEED_MULT
 
 
-static func shot_speed_px(player_vmax_px: float, element: int) -> float:
-	return maxf(player_vmax_px, 0.01) * shot_speed_mult(element)
+static func shot_speed_px(player_vmax_px: float, element: int, rank: int = 2) -> float:
+	return maxf(player_vmax_px, 0.01) * shot_speed_mult(element, rank)
 
 
-static func shot_steer_frac(element: int) -> float:
-	return SHOT_STEER_FRAC_AGUA if element == 1 else 0.0
+static func shot_steer_frac(element: int, rank: int = 2) -> float:
+	if element == 1:
+		return SHOT_STEER_FRAC_AGUA + SHOT_RANK_AGUA_STEER * float(clampi(rank, 1, 3) - 2)
+	return 0.0
+
+
+## Rango de una habilidad activable: multiplica su potencia y acorta su recarga.
+static func rank_power(rank: int) -> float:
+	return 1.0 + RANK_POWER_STEP * float(clampi(rank, 1, 3) - 1)
+
+
+static func rank_cooldown_mult(rank: int) -> float:
+	return 1.0 - RANK_COOLDOWN_STEP * float(clampi(rank, 1, 3) - 1)
 
 
 ## Acelera solo en la perpendicular a v, módulo frac*|v|, hacia to_target. Conserva |v|.
