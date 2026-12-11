@@ -85,7 +85,7 @@ func _select(i: int) -> void:
 	_sel = i
 	for k in _cards.size():
 		_cards[k].set_pressed_no_signal(k == i)
-		_cards[k].self_modulate = Color(1.35, 1.2, 0.75) if k == i else Color.WHITE
+		_mark_card(_cards[k], k == i)
 	for c in _detail.get_children():
 		c.queue_free()
 	var r := Campaign.rival(i)
@@ -176,3 +176,20 @@ func _fight() -> void:
 
 func _back() -> void:
 	Ui.go("res://scenes/menus/main_menu.tscn")
+
+
+## La tarjeta elegida lleva borde dorado en todos sus estados; las demás, el estilo del tema.
+func _mark_card(b: Button, on: bool) -> void:
+	for st in ["normal", "hover", "pressed", "hover_pressed"]:
+		b.remove_theme_stylebox_override(st)
+	if not on:
+		return
+	var base := b.get_theme_stylebox("normal") as StyleBoxFlat
+	if base == null:
+		return
+	var box := base.duplicate() as StyleBoxFlat
+	box.bg_color = box.bg_color.lightened(0.1)
+	box.set_border_width_all(5)
+	box.border_color = Ui.PRIMARY
+	for st in ["normal", "hover", "pressed", "hover_pressed"]:
+		b.add_theme_stylebox_override(st, box)

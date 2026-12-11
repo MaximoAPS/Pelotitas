@@ -218,6 +218,13 @@ func build_theme() -> Theme:
 	_button_styles(t, "GhostButton", Color(1, 1, 1, 0.08), Color(1, 1, 1, 0.04), TEXT_DIM)
 	t.set_type_variation("ChipButton", "Button")
 	_button_styles(t, "ChipButton", Color(0.18, 0.22, 0.4), Color(0.1, 0.12, 0.25), TEXT, 18, 4)
+	# Pestaña elegida (toggle): borde dorado para que se vea cuál está activa.
+	var chip_on := (t.get_stylebox("pressed", "ChipButton") as StyleBoxFlat).duplicate() as StyleBoxFlat
+	chip_on.bg_color = Color(0.26, 0.31, 0.56)
+	chip_on.set_border_width_all(4)
+	chip_on.border_color = PRIMARY
+	t.set_stylebox("pressed", "ChipButton", chip_on)
+	t.set_stylebox("hover_pressed", "ChipButton", chip_on)
 
 	var p := _box(PANEL, 30)
 	p.set_border_width_all(4)
