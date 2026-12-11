@@ -50,6 +50,10 @@ func _ready() -> void:
 				target.call(method, int(parts[1]))
 			else:
 				target.call(method)
+	for a in args.slice(3):
+		if a.begins_with("elapsed:") and Game.active_mode != null:
+			# elapsed:N  → adelanta el reloj del partido N segundos (para ver la arena achicada).
+			Game.active_mode.match_elapsed = float(a.substr(8))
 	var fire_slots: Array = []
 	for a in args.slice(3):
 		if a.begins_with("fire:"):
