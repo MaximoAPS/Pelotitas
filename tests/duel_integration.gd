@@ -39,7 +39,13 @@ func _ready() -> void:
 	var pause: PauseMenu = arena.get_node("PauseMenu")
 	p1.velocity = Vector2(300, 0)
 	await get_tree().physics_frame
+	# Palanca apretada al pausar: la pausa la tiene que soltar.
+	TouchInput.start_virtual_joystick(Vector2(200, 800), 3)
+	TouchInput.update_virtual_joystick(Vector2(300, 800))
 	pause.open()
+	if TouchInput.virtual_joystick_active or TouchInput.move_direction != Vector2.ZERO:
+		failures += 1
+		push_error("[DuelIntegration] FALLA: la palanca quedó apretada después de pausar")
 	var clock0 := Game.clock
 	var pos0 := p1.global_position
 	for i in 20:

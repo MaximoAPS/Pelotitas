@@ -14,7 +14,7 @@ Fuente de verdad de **números locked** en código: `scripts/core/game_rules.gd`
 | TouchInput | `scripts/core/touch_input.gd` | Joystick + press-hold-drag-release |
 | UserPrefs | `scripts/core/user_prefs.gd` | Apodo, volumen, vibración, temblor, idioma |
 | ModeRegistry | `scripts/modes/mode_registry.gd` | Factory de modos (`create_mode(id)`) |
-| Sfx | `scripts/core/sfx.gd` | Efectos y música (sigue sonando en pausa) |
+| Sfx | `scripts/core/sfx.gd` | Efectos y música (la música se detiene en pausa; los efectos de los menús siguen sonando) |
 | Ui | `scripts/ui/ui.gd` | Tema, cambio de pantalla (`Ui.go`), botón Atrás (`go_back`) |
 
 Otras clases clave: `SkillCatalog` (árbol y rangos), `Campaign` (torneo), `BotBrain` (IA que usa los mismos controles que un humano), `PauseMenu`, `ElementalSpecial` y `StatPassive` (en `scripts/abilities/implementations/`).
@@ -40,6 +40,7 @@ godot --headless --path . --fixed-fps 60 res://tests/duel_integration.tscn   # d
 godot --headless --path . --fixed-fps 60 res://tests/bot_match.tscn -- 10 0.65 kits      # IA contra IA con kits del torneo
 godot --headless --path . --fixed-fps 60 res://tests/bot_match.tscn -- 144 0.65 mirror   # balance entre elementos
 godot --headless --path . res://tests/back_probe.tscn         # botón Atrás
+godot --headless --path . res://tests/pause_exit_probe.tscn   # salir desde la pausa y Atrás en resultados
 # Red: dos procesos
 godot --headless --path . res://tests/net_probe.tscn -- host &
 godot --headless --path . res://tests/net_probe.tscn -- client

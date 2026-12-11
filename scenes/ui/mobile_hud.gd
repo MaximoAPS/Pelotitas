@@ -28,6 +28,7 @@ var _stick_pos: Vector2 = Vector2.ZERO
 
 
 func _ready() -> void:
+	add_to_group("touch_owners")
 	_move_zone = Control.new()
 	_move_zone.name = "MoveZone"
 	_move_zone.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -143,6 +144,11 @@ func _on_move_input(event: InputEvent) -> void:
 	elif event is InputEventScreenDrag and event.index == _stick_touch:
 		_stick_pos = event.position + _move_zone.position
 		TouchInput.update_virtual_joystick(_stick_pos)
+
+
+## La pausa suelta la palanca (el dedo que se levante bajo el velo no llega acá).
+func release_touches() -> void:
+	_stick_touch = -1
 
 
 # ---------------------------------------------------------------- dibujo

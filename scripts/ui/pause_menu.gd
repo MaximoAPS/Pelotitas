@@ -68,6 +68,7 @@ func open() -> void:
 	if _open or not _enabled:
 		return
 	_open = true
+	_release_touches()
 	var offline := Net.is_offline()
 	if offline:
 		get_tree().paused = true
@@ -102,6 +103,18 @@ func open() -> void:
 	Ui.pop_in(p)
 
 
+## El velo tapa el HUD: un dedo que se levante con la pausa abierta no llegaría a la palanca
+## ni a los botones, y la pelotita seguiría andando al reanudar. Se sueltan todos los toques.
+func _release_touches() -> void:
+	TouchInput.end_virtual_joystick()
+	TouchInput.cancel_ability_aim()
+	get_tree().call_group("touch_owners", "release_touches")
+
+
+func is_enabled() -> bool:
+	return _enabled
+
+
 func close() -> void:
 	if not _open:
 		return
@@ -113,8 +126,16 @@ func close() -> void:
 	Sfx.music_pause(false)
 
 
+## Reiniciar y Salir dejan el juego en pausa durante el fundido (la arena lo despausa al salir),
+## así el duelo no puede terminar después de que el jugador eligió irse.
+func _leave() -> void:
+	_enabled = false
+	_button.visible = false
+	Sfx.music_pause(false)
+
+
 func _restart() -> void:
-	close()
+	_leave()
 	var mode = ModeRegistry.create_mode("duelo_por_vida")
 	if mode == null:
 		mode = DueloPorVida.new()
@@ -124,7 +145,7 @@ func _restart() -> void:
 
 func _exit() -> void:
 	var camp := int(Game.match_config.get("campaign_index", -1)) >= 0
-	close()
+	_leave()
 	Game.change_state(Game.GameState.MAIN_MENU)
 	Ui.go("res://scenes/menus/campaign_screen.tscn" if camp else "res://scenes/menus/main_menu.tscn")
 

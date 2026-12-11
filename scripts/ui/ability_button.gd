@@ -18,6 +18,7 @@ var _was_cooling: bool = false
 
 
 func _ready() -> void:
+	add_to_group("touch_owners")
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_resize()
 
@@ -63,6 +64,11 @@ func _gui_input(event: InputEvent) -> void:
 	elif event is InputEventScreenDrag and event.index == _touch:
 		TouchInput.update_ability_aim(event.position)
 		accept_event()
+
+
+## La pausa cancela el apuntado sin disparar.
+func release_touches() -> void:
+	_touch = -1
 
 
 func _process(delta: float) -> void:

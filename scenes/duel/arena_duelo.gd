@@ -93,6 +93,12 @@ func _on_forfeit() -> void:
 	var rival_id := -1
 	if _rival_player and is_instance_valid(_rival_player):
 		rival_id = _rival_player.get_combat_id()
+	else:
+		# El rival todavía no apareció: en red el id de combate es el peer id.
+		for peer_id in Net.connected_peers.keys():
+			if int(peer_id) != _my_id:
+				rival_id = int(peer_id)
+				break
 	Game.end_duel(rival_id)
 	Net.disconnect_peer()
 

@@ -10,7 +10,7 @@ Juego **mobile-first** online 2D top-down de batallas entre pelotitas elementale
 
 **Versión completa para un jugador, con duelo por WiFi local.** Godot **4.7.2**.
 
-- **Duelo** contra una IA con nivel y estilo (equilibrado, francotirador, peleador), en la Arena de Pilares, 3:00 por duelo. Choque elástico entre pelotitas y contra las paredes, antimateria entre tiros, arena que se achica.
+- **Duelo** contra una IA con nivel y estilo (equilibrado, francotirador, peleador), en la Arena de Pilares (los dos primeros rivales del torneo pelean sin pilares), 3:00 por duelo. Choque elástico entre pelotitas y contra las paredes, antimateria entre tiros, arena que se achica.
 - **Tres botones de ataque** y una palanca: disparo elemental, Embestida y un especial (12 especiales, 3 por elemento).
 - **Torneo** de 10 rivales con nombre, kit y estilo propios.
 - **Progresión**: XP y niveles, árbol de habilidades con rangos 1 a 3 (4 disparos, 12 activables, 12 pasivas), hasta 3 pelotitas guardadas.
@@ -87,7 +87,7 @@ pelotitas/
 
 - **Android-First**: Layout twin-stick-ish (palanca izq + 3 botones der) optimizado para touch
 - **Modos de Juego Modulares**: arquitectura plug-in para agregar nuevos modos sin modificar el núcleo
-- **Multiplayer Online**: servidor autoritativo optimizado para redes móviles (WiFi/4G/5G)
+- **Multijugador por WiFi local**: dos celulares en la misma red; el que dispara registra sus impactos (ver `docs/ARCHITECTURE.md`). Juego por internet: idea para más adelante (`docs/IDEAS.md`)
 - **Progresión Elemental**: sistema de afinidad secreta que determina qué puntos de habilidad obtienes al subir de nivel
 - **Loadout**: 3 habilidades usables + 1 pasiva por duelo
 - **Primer Modo**: **Duelo por Vida** (1v1, gana el primero en reducir HP rival a 0)
@@ -116,7 +116,7 @@ pelotitas/
 - **WASD / Arrow keys**: Movimiento (fallback automático)
 - **1, 2, 3**: Habilidades
 - **Mouse click + drag**: Simula joystick virtual
-- **ESC**: Pausa (en duelo fuera de línea) o Atrás en los menús
+- **ESC**: en duelo fuera de línea, pausa; en red, ofrece abandonar; en los menús, Atrás
 
 ## Pendiente
 

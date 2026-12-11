@@ -25,6 +25,8 @@ var _busy: bool = false
 
 
 func _ready() -> void:
+	# Los fundidos tienen que correr aunque el juego esté en pausa (salir desde la pausa).
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	theme = build_theme()
 	get_tree().root.theme = theme
 	get_tree().node_added.connect(_on_node_added)
@@ -73,7 +75,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _has_pause_menu() -> bool:
 	var scene := get_tree().current_scene
-	return scene != null and scene.has_node("PauseMenu")
+	if scene == null or not scene.has_node("PauseMenu"):
+		return false
+	var pm := scene.get_node("PauseMenu")
+	return not pm.has_method("is_enabled") or bool(pm.call("is_enabled"))
 
 
 func go_back() -> void:
