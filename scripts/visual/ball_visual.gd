@@ -11,6 +11,7 @@ var velocity_hint: Vector2 = Vector2.ZERO
 var mood: String = ""  # "", "aim", "hurt", "dizzy", "win"
 ## Anillo en el piso para reconocer tu pelotita (transparente = sin anillo).
 var marker_color: Color = Color(0, 0, 0, 0)
+var marker_local: bool = false  # flechita arriba: "esta sos vos"
 
 var _rig: Node2D
 var _body: Sprite2D
@@ -23,6 +24,8 @@ var _blink: float = 0.0
 var _blink_timer: float = 2.0
 var _hurt_t: float = 0.0
 var _eye_dir: Vector2 = Vector2.RIGHT
+var _trail: Array[Vector2] = []  # posiciones globales recientes, para la estela cuando va rápido
+var _trail_t: float = 0.0
 
 static var _tex: Texture2D
 
@@ -85,6 +88,15 @@ func _process(delta: float) -> void:
 		_blink = 0.12
 		_blink_timer = randf_range(2.0, 4.5)
 	_blink = maxf(0.0, _blink - delta)
+	_trail_t -= delta
+	if _trail_t <= 0.0:
+		_trail_t = 0.016
+		if velocity_hint.length() > 330.0:
+			_trail.push_front(global_position)
+		elif not _trail.is_empty():
+			_trail.pop_back()
+		if _trail.size() > 9:
+			_trail.pop_back()
 	_mat.set_shader_parameter("flash", _flash)
 	# Squash al chocar; si no, estirar un poco según velocidad.
 	var dir := _squash_dir
@@ -109,12 +121,27 @@ func _draw() -> void:
 		var a := TAU * i / 20.0
 		pts.append(Vector2(cos(a) * radius * 1.05, sin(a) * radius * 0.45 + radius * 0.85))
 	draw_colored_polygon(pts, Color(0, 0, 0, 0.28))
+	var pal := GameRules.element_palette(element)
+	# Estela: círculos que se achican hacia atrás, del color del elemento.
+	for i in range(_trail.size() - 1, -1, -1):
+		var k := 1.0 - float(i + 1) / 10.0
+		draw_circle(to_local(_trail[i]), radius * (0.35 + 0.6 * k), Color(pal[0].lerp(pal[1], 0.4), 0.28 * k))
+	# Halo suave del elemento alrededor de la pelotita.
+	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.004 + float(element))
+	draw_circle(Vector2.ZERO, radius * (1.32 + 0.05 * pulse), Color(pal[1], 0.07 + 0.04 * pulse))
+	draw_circle(Vector2.ZERO, radius * 1.15, Color(pal[1], 0.08))
 	if marker_color.a > 0.0:
 		var ring := PackedVector2Array()
 		for i in 33:
 			var a := TAU * i / 32.0
 			ring.append(Vector2(cos(a) * radius * 1.45, sin(a) * radius * 0.62 + radius * 0.85))
 		draw_polyline(ring, marker_color, 4.0, true)
+	if marker_local:
+		var bob := sin(Time.get_ticks_msec() * 0.006) * 5.0
+		var tip := Vector2(0, -radius * 1.55 + bob)
+		var tri := PackedVector2Array([tip, tip + Vector2(-13, -16), tip + Vector2(13, -16)])
+		draw_colored_polygon(PackedVector2Array([tri[0] + Vector2(0, 3), tri[1] + Vector2(0, 3), tri[2] + Vector2(0, 3)]), Color(0, 0, 0, 0.35))
+		draw_colored_polygon(tri, Color(1, 1, 1, 0.9))
 
 
 func _draw_face() -> void:

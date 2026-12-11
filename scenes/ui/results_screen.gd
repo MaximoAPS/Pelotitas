@@ -33,6 +33,10 @@ func show_results(winner_id: int, local_player_id: int = 1, xp: Dictionary = {})
 	var veil := Ui.veil(0.0)
 	_root.add_child(veil)
 	veil.create_tween().tween_property(veil, "color:a", 0.7, 0.35)
+	if won:
+		var rays := Celebration.new()
+		rays.confetti = false
+		_root.add_child(rays)
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -108,6 +112,12 @@ func show_results(winner_id: int, local_player_id: int = 1, xp: Dictionary = {})
 	menu.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	buttons.add_child(menu)
 
+	if won:
+		# Papelitos delante del panel; los rayos quedaron detrás.
+		var party := Celebration.new()
+		party.rays = false
+		_root.add_child(party)
+		party.burst_confetti(110)
 	show()
 	Ui.pop_in(panel, 0.15)
 	Ui.pop_in(title, 0.3)

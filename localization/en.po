@@ -9,6 +9,18 @@ msgstr ""
 msgid "¡YA!"
 msgstr "GO!"
 
+msgid "Caldera"
+msgstr "Caldera"
+
+msgid "Laguna"
+msgstr "Lagoon"
+
+msgid "Cantera"
+msgstr "Quarry"
+
+msgid "Cumbre"
+msgstr "Summit"
+
 msgid "¡La arena se achica!"
 msgstr "The arena is shrinking!"
 

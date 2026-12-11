@@ -144,7 +144,9 @@ func _process(delta: float) -> void:
 func _update_visual(delta: float) -> void:
 	if visual == null:
 		return
-	visual.marker_color = Color(1, 1, 1, 0.7) if is_local_human() else Color(1, 0.35, 0.35, 0.45)
+	var local := is_local_human() or has_meta("show_as_local")
+	visual.marker_color = Color(1, 1, 1, 0.7) if local else Color(1, 0.35, 0.35, 0.45)
+	visual.marker_local = local
 	visual.velocity_hint = velocity
 	_mood_t = maxf(0.0, _mood_t - delta)
 	if current_health <= 0:
@@ -291,8 +293,12 @@ func _damage_feedback(amount: int) -> void:
 	if visual:
 		visual.hit(strength)
 	var arena := get_parent()
+	var pal := GameRules.element_palette(elemento)
 	Fx.number(arena, global_position, amount, Color(1, 0.95, 0.4) if not is_local_human() else Color(1, 0.35, 0.3))
-	Fx.burst(arena, global_position, GameRules.element_palette(elemento)[0], 10 + int(strength * 6), 240.0, 5.0, 0.4)
+	Fx.impact(arena, global_position, Vector2.RIGHT.rotated(randf() * TAU), pal[1], clampf(strength * 0.7, 0.2, 1.0))
+	Fx.burst(arena, global_position, pal[0], 10 + int(strength * 6), 240.0, 5.0, 0.4)
+	if amount >= 18:
+		Fx.hitstop(self, 0.07)
 	Fx.shake(self, 0.18 + 0.22 * strength if is_local_human() else 0.1 + 0.1 * strength)
 	Sfx.play("hit", 0.6 + 0.3 * strength)
 	if is_local_human():
@@ -311,9 +317,15 @@ func heal(amount: int) -> void:
 func _die() -> void:
 	print("[Player] %s murió" % pelotita_id)
 	var pal := GameRules.element_palette(elemento)
-	Fx.burst(get_parent(), global_position, pal[0], 34, 520.0, 8.0, 0.8)
-	Fx.ring(get_parent(), global_position, pal[1], 140.0, 0.5, 10.0)
-	Fx.shake(self, 0.8)
+	var arena := get_parent()
+	Fx.flash(arena, global_position, Color(1, 1, 1, 0.95), 110.0, 0.22)
+	Fx.shards(arena, global_position, pal[0], 18, 560.0)
+	Fx.burst(arena, global_position, pal[1], 34, 520.0, 8.0, 0.8)
+	Fx.ring(arena, global_position, pal[1], 170.0, 0.55, 12.0)
+	Fx.ring(arena, global_position, Color(1, 1, 1, 0.8), 90.0, 0.35, 6.0)
+	Fx.screen_flash(arena, Color(pal[1], 0.45), 0.35)
+	Fx.slowmo(self, 0.3, 0.7)
+	Fx.shake(self, 1.0)
 	Sfx.play("explode", 1.0, 0.0)
 	died.emit()
 	# Modo de juego maneja la muerte via signal conectado en register_player
@@ -430,6 +442,9 @@ func _wall_feedback(point: Vector2, normal: Vector2, impact_speed: float) -> voi
 	if visual:
 		visual.squash(normal, 0.1 + 0.25 * k)
 	Fx.burst(get_parent(), point, Color(0.95, 0.9, 0.8), 4 + int(10 * k), 160.0 + 220.0 * k, 4.0, 0.35)
+	Fx.dust(get_parent(), point, normal, Color(0.85, 0.8, 0.72), 3 + int(5 * k))
+	if k > 0.45:
+		Fx.sparks(get_parent(), point, normal, Color(1, 0.9, 0.6), 4 + int(8 * k), 300.0 + 300.0 * k, 1.2)
 	Sfx.play("wall", 0.3 + 0.7 * k, 0.12)
 	if k > 0.4:
 		Fx.shake(self, 0.25 * k)
@@ -504,7 +519,12 @@ func _bump_feedback(other: Player, normal: Vector2, rel_speed: float) -> void:
 	var k := clampf(rel_speed / 800.0, 0.15, 1.0)
 	var mid := (global_position + other.global_position) * 0.5
 	Fx.ring(get_parent(), mid, Color(1, 1, 1, 0.8), 40.0 + 40.0 * k, 0.3, 6.0)
+	Fx.flash(get_parent(), mid, Color(1, 1, 1, 0.9), 26.0 + 34.0 * k, 0.12)
+	Fx.sparks(get_parent(), mid, normal.orthogonal(), Color(1, 0.95, 0.7), 4 + int(8 * k), 320.0 + 360.0 * k, 0.5)
+	Fx.sparks(get_parent(), mid, -normal.orthogonal(), Color(1, 0.95, 0.7), 4 + int(8 * k), 320.0 + 360.0 * k, 0.5)
 	Fx.burst(get_parent(), mid, Color(1, 0.95, 0.7), 6 + int(10 * k), 300.0 * k + 120.0, 5.0, 0.35)
+	if k > 0.55:
+		Fx.hitstop(self, 0.05)
 	Sfx.play("bonk", 0.5 + 0.5 * k, 0.15)
 	Fx.shake(self, 0.15 + 0.35 * k)
 	if visual:

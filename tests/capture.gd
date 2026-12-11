@@ -27,9 +27,13 @@ func _ready() -> void:
 		# Modo demo: las dos pelotitas las maneja la IA, para ver combate real en la captura.
 		var p1 = inst.get_node("Players/Player1")
 		p1.set_meta("is_dummy", true)
+		p1.set_meta("show_as_local", true)
 		p1.brain = BotBrain.new(0.8, "brawler")
 		if p1_kit >= 0:
 			inst._setup_loadout(p1, int(Campaign.rival(p1_kit).element), {"kit": Campaign.rival_kit(p1_kit), "level": 4})
+			var hud = inst.get_node_or_null("MobileHUD")
+			if hud != null:
+				hud.set_player_info(0, p1.pelotita_id, p1.elemento)
 	for a in args.slice(3):
 		if a.begins_with("call:"):
 			# call:metodo  → llama un método de la escena (p. ej. abrir un diálogo) antes de capturar.

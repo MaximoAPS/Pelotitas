@@ -10,6 +10,11 @@ import os
 EN = {
     # Duelo
     "¡YA!": "GO!",
+    # Nombres de las arenas (scripts/visual/arena_theme.gd).
+    "Caldera": "Caldera",
+    "Laguna": "Lagoon",
+    "Cantera": "Quarry",
+    "Cumbre": "Summit",
     "¡La arena se achica!": "The arena is shrinking!",
     "Rival": "Rival",
     "Pausa": "Paused",

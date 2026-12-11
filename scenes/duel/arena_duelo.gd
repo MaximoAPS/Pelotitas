@@ -83,6 +83,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	Fx.reset_time()
 	Game.controls_locked = false
 	get_tree().paused = false
 
@@ -626,6 +627,9 @@ func _local_results_id() -> int:
 	return 0
 
 
+const RESULTS_DELAY := 0.9
+
+
 func _on_duel_ended(winner_id: int) -> void:
 	print("[ArenaDuelo] Duelo finalizado, mostrando resultados")
 	var won := winner_id == _my_id
@@ -649,6 +653,10 @@ func _on_duel_ended(winner_id: int) -> void:
 	result["before_xp"] = int(before.get("experience", 0))
 	result["points"] = _points_gained(before.get("skill_points", {}), Progression.selected_pelotita().get("skill_points", {}))
 	print("[ArenaDuelo] XP: +%s" % result.get("xp_gained", 0))
+	# Un respiro para ver la explosión antes del cartel (tiempo real: ignora la cámara lenta).
+	await get_tree().create_timer(RESULTS_DELAY, true, false, true).timeout
+	if not is_inside_tree() or not is_instance_valid(results_screen):
+		return
 	results_screen.show_results(winner_id, _my_id, result)
 
 
