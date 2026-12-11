@@ -32,6 +32,8 @@ const COUNTDOWN_TIME: float = 3.0
 
 var use_pillars: bool = true
 var _decor: ArenaDecor
+var _ambient: AmbientFx
+var _theme_element: int = -1
 var _pillar_bodies: Node2D
 var _countdown: float = 0.0
 var _last_count: int = -1
@@ -156,6 +158,38 @@ func _build_floor() -> void:
 	_decor.z_index = 1
 	add_child(_decor)
 	move_child(_decor, $Walls.get_index() + 1)
+	_ambient = AmbientFx.new()
+	_ambient.name = "Ambient"
+	_ambient.z_index = 2
+	add_child(_ambient)
+	_apply_theme(3)
+
+
+## Fuera de línea manda el elemento del rival; en red, el del anfitrión, así los dos ven la misma arena.
+func _theme_from_players(rival: Player) -> int:
+	if Net.is_networked():
+		for child in players_node.get_children():
+			if child is Player and child.get_multiplayer_authority() == 1:
+				return child.elemento
+	return rival.elemento
+
+
+## Paleta de la arena (piso, paredes, pilares, fondo y partículas) según el elemento del rival.
+func _apply_theme(element: int) -> void:
+	if element == _theme_element:
+		return
+	_theme_element = element
+	var th := ArenaTheme.of(element)
+	var bg := get_node_or_null("Background")
+	if bg is ColorRect and bg.material is ShaderMaterial:
+		var m: ShaderMaterial = bg.material
+		m.set_shader_parameter("floor_a", th.floor_a)
+		m.set_shader_parameter("floor_b", th.floor_b)
+		m.set_shader_parameter("line_color", th.glow)
+	if _decor:
+		_decor.set_theme_element(element)
+	if _ambient:
+		_ambient.setup(GameRules.arena_rect().grow(-GameRules.WALL_THICKNESS), th.ambient, th.glow)
 
 
 ## Pilares indestructibles: dañan al chocar como las paredes y frenan los tiros.
@@ -205,6 +239,8 @@ func _apply_arena_layout(steps: int = 0, move_spawns: bool = true) -> void:
 		bg_mat.set_shader_parameter("danger", float(steps) / float(GameRules.SHRINK_MAX_STEPS))
 	if _decor:
 		_decor.set_layout(rect, pillar_positions(), float(steps) / float(GameRules.SHRINK_MAX_STEPS))
+	if _ambient:
+		_ambient.set_rect(rect.grow(-GameRules.WALL_THICKNESS))
 	var cam := get_node_or_null("Camera2D")
 	if cam is ArenaCamera:
 		cam.frame_rect(rect)
@@ -581,6 +617,7 @@ func _bind_local_hud() -> void:
 			child.health_changed.connect(hud.update_rival_health)
 			hud.update_rival_health(child.current_health, child.max_health)
 			hud.set_player_info(1, child.pelotita_id, child.elemento)
+			_apply_theme(_theme_from_players(child))
 
 
 func _local_results_id() -> int:
