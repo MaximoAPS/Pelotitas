@@ -45,8 +45,11 @@ func set_cooldown(left: float, total: float) -> void:
 		_ready_flash = 1.0
 		Sfx.play("ready", 0.35, 0.0)
 	_was_cooling = cooling
+	var frac := clampf(left / maxf(total, 0.01), 0.0, 1.0)
+	if frac != cooldown_frac or left != cooldown_left:
+		queue_redraw()
 	cooldown_left = left
-	cooldown_frac = clampf(left / maxf(total, 0.01), 0.0, 1.0)
+	cooldown_frac = frac
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -74,8 +77,10 @@ func release_touches() -> void:
 func _process(delta: float) -> void:
 	var target := 0.9 if _touch != -1 else 1.0
 	scale = scale.lerp(Vector2.ONE * target, clampf(delta * 18.0, 0.0, 1.0))
-	_ready_flash = maxf(0.0, _ready_flash - delta * 2.5)
-	queue_redraw()
+	# Solo se redibuja mientras hay algo que animar (ahorra batería en el celular).
+	if _ready_flash > 0.0:
+		_ready_flash = maxf(0.0, _ready_flash - delta * 2.5)
+		queue_redraw()
 
 
 var _pill_sb: StyleBoxFlat

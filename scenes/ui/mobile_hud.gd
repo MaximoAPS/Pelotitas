@@ -2,7 +2,7 @@ extends CanvasLayer
 ## HUD del duelo (móvil, apaisado):
 ## - Palanca flotante: tocá en cualquier lugar de la mitad izquierda y arrastrá.
 ## - 3 botones redondos a la derecha: tocar = tiro automático al rival; mantener y arrastrar = apuntar.
-## - Arriba: tu vida (izquierda) y la del rival (derecha). El reloj aparece en los últimos 30 s.
+## - Arriba: tu vida (izquierda) y la del rival (derecha). Al centro, el reloj: siempre visible, más grande en los últimos 30 s.
 
 const BAR_W := 560.0
 const BAR_H := 34.0
@@ -25,6 +25,8 @@ var _banner_color: Color = Color.WHITE
 var _stick_touch: int = -1
 var _stick_center: Vector2 = Vector2.ZERO
 var _stick_pos: Vector2 = Vector2.ZERO
+var _dirty: bool = true
+var _last_sec: int = -1
 
 
 func _ready() -> void:
@@ -91,7 +93,7 @@ func update_cooldowns(loadout) -> void:
 func set_player_info(side: int, nick: String, element: int) -> void:
 	_names[side] = nick
 	_colors[side] = GameRules.element_palette(element)[0]
-	_overlay.queue_redraw()
+	_dirty = true
 
 
 func update_health(current: int, maximum: int) -> void:
@@ -107,7 +109,10 @@ func _set_hp(side: int, current: int, maximum: int) -> void:
 	if f < _hp[side]:
 		_hit_flash[side] = 1.0
 	_hp[side] = f
-	_hp_text[side] = "%d / %d" % [current, maximum]
+	var txt := "%d / %d" % [current, maximum]
+	if txt != _hp_text[side]:
+		_hp_text[side] = txt
+		_dirty = true
 
 
 func set_timer(left: float) -> void:
@@ -127,8 +132,18 @@ func _process(delta: float) -> void:
 		if _hp_ghost[i] < _hp[i]:
 			_hp_ghost[i] = _hp[i]
 		_hit_flash[i] = maxf(0.0, _hit_flash[i] - delta * 3.0)
+	var banner_on := _banner_t > 0.0
 	_banner_t = maxf(0.0, _banner_t - delta)
-	_overlay.queue_redraw()
+	# Solo se redibuja si algo se mueve: golpe, barra fantasma, cartel, palanca,
+	# vida baja (late), reloj que cambia de segundo o últimos 10 s.
+	var sec := int(ceil(_time_left))
+	var busy: bool = banner_on or _stick_touch != -1 or _time_left <= 10.0 or sec != _last_sec
+	for i in 2:
+		busy = busy or _hit_flash[i] > 0.0 or _hp_ghost[i] != _hp[i] or _hp[i] <= 0.3
+	if busy or _dirty:
+		_last_sec = sec
+		_dirty = false
+		_overlay.queue_redraw()
 
 
 func _on_move_input(event: InputEvent) -> void:
@@ -140,6 +155,7 @@ func _on_move_input(event: InputEvent) -> void:
 			TouchInput.start_virtual_joystick(_stick_center, event.index)
 		elif not event.pressed and event.index == _stick_touch:
 			_stick_touch = -1
+			_dirty = true
 			TouchInput.end_virtual_joystick()
 	elif event is InputEventScreenDrag and event.index == _stick_touch:
 		_stick_pos = event.position + _move_zone.position
@@ -149,6 +165,7 @@ func _on_move_input(event: InputEvent) -> void:
 ## La pausa suelta la palanca (el dedo que se levante bajo el velo no llega acá).
 func release_touches() -> void:
 	_stick_touch = -1
+	_dirty = true
 
 
 # ---------------------------------------------------------------- dibujo

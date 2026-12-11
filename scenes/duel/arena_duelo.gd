@@ -190,7 +190,7 @@ func _apply_theme(element: int) -> void:
 	if _decor:
 		_decor.set_theme_element(element)
 	if _ambient:
-		_ambient.setup(GameRules.arena_rect().grow(-GameRules.WALL_THICKNESS), th.ambient, th.glow)
+		_ambient.setup(GameRules.arena_rect_at(_applied_shrink).grow(-GameRules.WALL_THICKNESS), th.ambient, th.glow)
 
 
 ## Pilares indestructibles: dañan al chocar como las paredes y frenan los tiros.
@@ -251,16 +251,7 @@ func _apply_arena_layout(steps: int = 0, move_spawns: bool = true) -> void:
 	_place_wall($Walls/WallBottom, Vector2(center.x, origin.y + size.y - thick * 0.5), Vector2(size.x, thick))
 	_place_wall($Walls/WallLeft, Vector2(origin.x + thick * 0.5, center.y), Vector2(thick, size.y))
 	_place_wall($Walls/WallRight, Vector2(origin.x + size.x - thick * 0.5, center.y), Vector2(thick, size.y))
-	if get_node_or_null("Backdrop") == null:
-		var backdrop := ColorRect.new()
-		backdrop.name = "Backdrop"
-		backdrop.color = Color(0.07, 0.06, 0.12, 1)
-		backdrop.position = Vector2.ZERO
-		backdrop.size = GameRules.VIEWPORT_SIZE
-		backdrop.z_index = -2
-		backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(backdrop)
-		move_child(backdrop, 0)
+	# El fondo detrás de las paredes lo dibuja ArenaDecor con el color de cada tema.
 
 
 func _place_wall(wall: Node2D, center: Vector2, extents: Vector2) -> void:

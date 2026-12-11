@@ -12,7 +12,9 @@ var _puffs: Array = []   # {p, v, r, life, max, color}
 var _shards: Array = []  # {p, v, rot, spin, size, life, max, color}
 var _drag: float = 3.0
 
-static var _warps: int = 0
+static var _warps: Dictionary = {}  # id -> escala
+static var _warp_id: int = 0
+static var _warp_gen: int = 0
 
 
 static func _host(parent: Node) -> Fx:
@@ -147,22 +149,33 @@ static func slowmo(node: Node, scale: float = 0.3, seconds: float = 0.6) -> void
 static func _time_warp(node: Node, scale: float, seconds: float) -> void:
 	if node == null or not node.is_inside_tree() or Net.is_networked():
 		return
-	# Si hay otro efecto activo gana el más lento; el tiempo vuelve a 1 cuando terminan todos.
-	Engine.time_scale = minf(Engine.time_scale, scale) if _warps > 0 else scale
-	_warps += 1
+	# Cada efecto activo guarda su escala; manda el más lento de los que siguen vivos.
+	_warp_id += 1
+	var id := _warp_id
+	_warps[id] = scale
+	_apply_warps()
 	var t := node.get_tree().create_timer(seconds, true, false, true)
-	t.timeout.connect(_time_restore)
+	t.timeout.connect(_time_restore.bind(id, _warp_gen))
 
 
-static func _time_restore() -> void:
-	_warps = maxi(_warps - 1, 0)
-	if _warps == 0:
-		Engine.time_scale = 1.0
+static func _apply_warps() -> void:
+	var s := 1.0
+	for k in _warps:
+		s = minf(s, float(_warps[k]))
+	Engine.time_scale = s
+
+
+static func _time_restore(id: int, gen: int) -> void:
+	if gen != _warp_gen:
+		return
+	_warps.erase(id)
+	_apply_warps()
 
 
 ## Por si la escena se cierra en medio de una cámara lenta.
 static func reset_time() -> void:
-	_warps = 0
+	_warp_gen += 1
+	_warps.clear()
 	Engine.time_scale = 1.0
 
 
@@ -188,26 +201,31 @@ func _process(delta: float) -> void:
 		part.life -= delta
 		part.p += part.v * delta
 		part.v *= maxf(0.0, 1.0 - _drag * delta)
-	_parts = _parts.filter(func(q): return q.life > 0.0)
+	if not _parts.is_empty():
+		_parts = _parts.filter(func(q): return q.life > 0.0)
 	for rg in _rings:
 		rg.life -= delta
 		var t: float = 1.0 - rg.life / rg.max
 		rg.r = lerpf(4.0, rg.max_r, 1.0 - pow(1.0 - t, 3.0))
-	_rings = _rings.filter(func(q): return q.life > 0.0)
+	if not _rings.is_empty():
+		_rings = _rings.filter(func(q): return q.life > 0.0)
 	for f in _flashes:
 		f.life -= delta
-	_flashes = _flashes.filter(func(q): return q.life > 0.0)
+	if not _flashes.is_empty():
+		_flashes = _flashes.filter(func(q): return q.life > 0.0)
 	for pf in _puffs:
 		pf.life -= delta
 		pf.p += pf.v * delta
 		pf.v *= maxf(0.0, 1.0 - 4.0 * delta)
-	_puffs = _puffs.filter(func(q): return q.life > 0.0)
+	if not _puffs.is_empty():
+		_puffs = _puffs.filter(func(q): return q.life > 0.0)
 	for sh in _shards:
 		sh.life -= delta
 		sh.p += sh.v * delta
 		sh.v *= maxf(0.0, 1.0 - 2.2 * delta)
 		sh.rot += sh.spin * delta
-	_shards = _shards.filter(func(q): return q.life > 0.0)
+	if not _shards.is_empty():
+		_shards = _shards.filter(func(q): return q.life > 0.0)
 	if _parts.is_empty() and _rings.is_empty() and _flashes.is_empty() and _puffs.is_empty() and _shards.is_empty():
 		queue_free()
 		return

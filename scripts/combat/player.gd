@@ -297,7 +297,7 @@ func _damage_feedback(amount: int) -> void:
 	Fx.number(arena, global_position, amount, Color(1, 0.95, 0.4) if not is_local_human() else Color(1, 0.35, 0.3))
 	Fx.impact(arena, global_position, Vector2.RIGHT.rotated(randf() * TAU), pal[1], clampf(strength * 0.7, 0.2, 1.0))
 	Fx.burst(arena, global_position, pal[0], 10 + int(strength * 6), 240.0, 5.0, 0.4)
-	if amount >= 18:
+	if amount >= 18 and current_health > 0:
 		Fx.hitstop(self, 0.07)
 	Fx.shake(self, 0.18 + 0.22 * strength if is_local_human() else 0.1 + 0.1 * strength)
 	Sfx.play("hit", 0.6 + 0.3 * strength)

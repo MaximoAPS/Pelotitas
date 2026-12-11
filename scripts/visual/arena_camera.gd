@@ -52,6 +52,9 @@ func _process(delta: float) -> void:
 	var k := clampf(delta * 2.6, 0.0, 1.0)
 	zoom = zoom.lerp(Vector2.ONE * want_zoom * (1.0 + _punch), k)
 	position = position.lerp(want_pos, clampf(delta * 4.0, 0.0, 1.0))
+	# Se limita con el zoom actual: mientras se aleja no muestra más allá del borde.
+	if follow_players:
+		position = _clamp_center(position, zoom.x)
 	_punch = maxf(0.0, _punch - delta * 0.25)
 	trauma = maxf(0.0, trauma - delta * 1.8)
 	var s := trauma * trauma

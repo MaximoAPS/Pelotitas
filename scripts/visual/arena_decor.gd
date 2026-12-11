@@ -127,8 +127,8 @@ func _draw_backdrop() -> void:
 	for k in 5:
 		var a := float(k) * 1.7
 		var c := _props_for.get_center() + Vector2(cos(a) * 1100.0, sin(a) * 700.0)
-		for s in 6:
-			_back.draw_circle(c, 520.0 - s * 80.0, Color(glow, 0.014))
+		_back.draw_circle(c, 480.0, Color(glow, 0.03))
+		_back.draw_circle(c, 260.0, Color(glow, 0.035))
 	for pr in _props:
 		_draw_prop(pr)
 
