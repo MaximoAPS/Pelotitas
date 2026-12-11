@@ -3,8 +3,8 @@ extends Node
 ## Keep numbers here so modes, players and tests cannot drift.
 
 const PIXELS_PER_METER: float = 200.0
-const PLAYER_COLLISION_RADIUS: float = 20.0
-const PROJECTILE_SPAWN_OFFSET: float = 32.0
+const PLAYER_COLLISION_RADIUS: float = 28.0
+const PROJECTILE_SPAWN_OFFSET: float = 42.0
 ## Seconds from 0 to vmax with stick/WASD held (accel = vmax / this).
 const ACCEL_TIME_TO_MAX: float = 1.5
 ## Seconds to lose one vmax of extra speed after collision/ability (not stick).
@@ -53,6 +53,30 @@ const VIEWPORT_SIZE := Vector2(1920, 1080)
 const ARENA_SCALE: float = 0.75
 const WALL_THICKNESS: float = 20.0
 const DEFAULT_LAN_PORT: int = 7777
+
+## GDD §1: duelo de 3:00; al terminar gana el de más HP (igual = empate).
+const MATCH_DURATION: float = 180.0
+const TIMER_UI_THRESHOLD: float = 30.0
+## GDD §6.3 "Arena de Pilares": pilares redondos simétricos, offset desde el centro.
+const PILLAR_OFFSETS: Array[Vector2] = [Vector2(-250, -150), Vector2(250, -150), Vector2(-250, 150), Vector2(250, 150)]
+const PILLAR_RADIUS: float = 50.0
+## Botón 2: Embestida (igual para todos).
+const DASH_SPEED_MULT: float = 2.4
+const DASH_WINDOW: float = 0.45
+const DASH_RAM_DAMAGE: int = 12
+## Botón 3: especial de cada elemento.
+const FIREBALL_RADIUS: float = 120.0
+const FIREBALL_AOE_DAMAGE: int = 16
+const FIREBALL_HIT_DAMAGE: int = 14
+const WAVE_LIFETIME: float = 0.85
+const WAVE_DAMAGE: int = 10
+const WAVE_MASA: float = 3.0
+const QUAKE_RADIUS: float = 190.0
+const QUAKE_DAMAGE: int = 14
+const QUAKE_PUSH: float = 560.0
+const GUST_SHOTS: int = 3
+const GUST_SPREAD: float = 0.24
+const GUST_DAMAGE: int = 10
 
 
 static func acceleration_for(max_speed: float) -> float:
@@ -398,3 +422,39 @@ static func duel_spawn_positions() -> Array[Vector2]:
 		Vector2(origin.x + inset_x, center_y),
 		Vector2(origin.x + size.x - inset_x, center_y),
 	]
+
+
+static func arena_pillars() -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	for off in PILLAR_OFFSETS:
+		out.append(arena_center() + off)
+	return out
+
+
+## Timeout: gana el de más HP; empate = -1. hp_by_id: {combat_id: hp}.
+static func timeout_winner(hp_by_id: Dictionary) -> int:
+	var best_id := -1
+	var best_hp := -1
+	var tie := false
+	for id in hp_by_id.keys():
+		var hp := int(hp_by_id[id])
+		if hp > best_hp:
+			best_hp = hp
+			best_id = int(id)
+			tie = false
+		elif hp == best_hp:
+			tie = true
+	return -1 if tie else best_id
+
+
+## Paleta de arte por elemento: [base, acento]. shot_color queda para lógica/UI vieja.
+static func element_palette(element: int) -> Array[Color]:
+	match element:
+		0:
+			return [Color(0.95, 0.32, 0.12), Color(1.0, 0.85, 0.3)]
+		1:
+			return [Color(0.15, 0.45, 0.95), Color(0.6, 0.92, 1.0)]
+		2:
+			return [Color(0.55, 0.38, 0.22), Color(0.85, 0.7, 0.45)]
+		_:
+			return [Color(0.55, 0.9, 0.75), Color(0.95, 1.0, 0.98)]

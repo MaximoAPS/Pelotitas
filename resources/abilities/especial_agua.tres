@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ElementalSpecial" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/abilities/implementations/elemental_special.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+ability_id = "ola"
+ability_name = "Ola"
+element = 1
+description = "Atraviesa y empuja muy fuerte: ideal para estrellar al rival contra la pared."
+cooldown = 5.0
+ui_icon = "wave"
+bot_range = 420.0

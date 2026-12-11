@@ -8,6 +8,10 @@ class_name UsableAbility
 @export var mana_cost: int = 0
 @export var shot_damage: int = 20
 @export var shot_masa: float = 1.0
+## Icono del botón: "shot", "dash", "fireball", "wave", "quake", "gust".
+@export var ui_icon: String = "shot"
+## Distancia máxima a la que la IA la usa (las de corto alcance solo de cerca).
+@export var bot_range: float = 1400.0
 
 var last_use_time: float = -999.0
 
@@ -21,19 +25,19 @@ func try_use(caster, aim_direction: Vector2 = Vector2.RIGHT) -> bool:  # caster 
 	if not can_use():
 		return false
 	
-	last_use_time = Time.get_ticks_msec() / 1000.0
+	last_use_time = Game.clock
 	on_activate(caster, aim_direction)
 	execute(caster, aim_direction)
 	return true
 
 
 func can_use() -> bool:
-	var current_time = Time.get_ticks_msec() / 1000.0
+	var current_time = Game.clock
 	return (current_time - last_use_time) >= cooldown
 
 
 func get_cooldown_remaining() -> float:
-	var current_time = Time.get_ticks_msec() / 1000.0
+	var current_time = Game.clock
 	var remaining = cooldown - (current_time - last_use_time)
 	return max(0.0, remaining)
 
