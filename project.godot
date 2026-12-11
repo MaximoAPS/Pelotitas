@@ -25,6 +25,7 @@ Progression="*res://scripts/core/progression.gd"
 TouchInput="*res://scripts/core/touch_input.gd"
 UserPrefs="*res://scripts/core/user_prefs.gd"
 ModeRegistry="*res://scripts/modes/mode_registry.gd"
+Sfx="*res://scripts/core/sfx.gd"
 
 [display]
 
