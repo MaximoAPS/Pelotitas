@@ -1,0 +1,306 @@
+#!/usr/bin/env python3
+"""Genera localization/en.po (español -> inglés).
+
+El juego está escrito en español: el texto en español es la clave (msgid) y Godot
+lo traduce solo en Labels y Buttons; el código usa tr() en los textos con formato.
+Para agregar un texto: sumalo a EN y corré `python3 tools/make_po.py`.
+"""
+import os
+
+EN = {
+    # Duelo
+    "¡YA!": "GO!",
+    # Nombres de las arenas (scripts/visual/arena_theme.gd).
+    "Caldera": "Caldera",
+    "Laguna": "Lagoon",
+    "Cantera": "Quarry",
+    "Cumbre": "Summit",
+    "¡La arena se achica!": "The arena is shrinking!",
+    "Rival": "Rival",
+    "Pausa": "Paused",
+    "¿Abandonar el duelo?": "Leave the duel?",
+    "Reanudar": "Resume",
+    "Reiniciar": "Restart",
+    "Volver al torneo": "Back to tournament",
+    "Salir al menú": "Quit to menu",
+    "En duelos en red no hay pausa. Si abandonás, cuenta como derrota y gana tu rival.":
+        "Online duels can't be paused. If you leave, it counts as a loss and your rival wins.",
+    "Seguir jugando": "Keep playing",
+    "Abandonar": "Leave",
+    # Torneo
+    "Torneo": "Tournament",
+    "%s · %d de %d rivales vencidos": "%s · %d of %d rivals beaten",
+    "Vencido": "Beaten",
+    "Nv %d": "Lv %d",
+    "Bloqueado": "Locked",
+    "Rival %d": "Rival %d",
+    "%s · Nivel %d": "%s · Level %d",
+    "Ganale a %s para desbloquearlo.": "Beat %s to unlock.",
+    "Su kit": "Their kit",
+    "Primera victoria: +%d XP extra": "First win: +%d bonus XP",
+    "Ya lo venciste. Ganar sigue dando XP.": "Already beaten. Wins still give XP.",
+    "Arena con pilares": "Arena with pillars",
+    "PELEAR": "FIGHT",
+    # Rivales
+    "Chispa": "Spark",
+    "Recién empieza, igual que vos. Dispara mucho y apunta poco.": "Just starting out, like you. Shoots a lot, aims a little.",
+    "Gota": "Droplet",
+    "Prefiere la distancia. Sus tiros doblan un poco hacia vos.": "Keeps their distance. Their shots curve a little toward you.",
+    "Canto Rodado": "Pebble",
+    "Pesado y directo: te busca para chocarte contra la pared.": "Heavy and direct: hunts you down to slam you into the wall.",
+    "Brisa": "Breeze",
+    "Rapidísima. Si te quedás quieto, te llena de tiros.": "Super fast. Stand still and you'll be covered in shots.",
+    "Brasa": "Ember",
+    "De cerca quema: abanico de chispas y explosiones.": "Burns up close: a fan of sparks and explosions.",
+    "Marea Alta": "High Tide",
+    "Se cubre con gotas que giran y te empuja con olas.": "Hides behind spinning drops and pushes you with waves.",
+    "Peñasco": "Crag",
+    "Pone rocas que paran tus tiros y te tira una enorme.": "Drops rocks that stop your shots, then throws a huge one.",
+    "Remolino": "Whirlwind",
+    "Sus tornados te persiguen y su soplo borra tus tiros.": "Their tornadoes chase you and their gust wipes out your shots.",
+    "Volcán": "Volcano",
+    "Cierra el paso con llamas. Chocarlo quema.": "Blocks the way with flames. Ramming them burns.",
+    "Tormenta": "Storm",
+    "La campeona. No regala nada.": "The champion. Gives nothing away.",
+    # Colección
+    "Colección": "Collection",
+    "Pelotitas": "Pelotitas",
+    "Habilidades": "Skills",
+    "Nivel %d · %s": "Level %d · %s",
+    "Ataque": "Attack",
+    "Defensa": "Defense",
+    "Velocidad": "Speed",
+    "Vida": "Health",
+    "Masa": "Mass",
+    "Victorias": "Wins",
+    "Torneo: %d de %d": "Tournament: %d of %d",
+    "En uso": "In use",
+    "Usar esta": "Use this one",
+    "Renombrar": "Rename",
+    "Borrar": "Delete",
+    "Lugar libre": "Free slot",
+    "Cada pelotita nace con un elemento y stats al azar.": "Each pelotita is born with a random element and stats.",
+    "+ Nueva pelotita": "+ New pelotita",
+    "Cancelar": "Cancel",
+    "Nueva pelotita": "New pelotita",
+    "Nombre": "Name",
+    "Crear": "Create",
+    "Guardar": "Save",
+    "¿Borrar a %s?": "Delete %s?",
+    "Se pierden su nivel, sus habilidades y su avance en el torneo. No se puede deshacer. Para confirmar, escribí su nombre.":
+        "Their level, skills and tournament progress will be lost. This can't be undone. To confirm, type their name.",
+    "Borrar para siempre": "Delete forever",
+    "Embestida (neutral): se sube con puntos de tu elemento.": "Ram (neutral): upgrade it with points of your element.",
+    "Tus botones": "Your buttons",
+    "Puntos:": "Points:",
+    "Botón 1": "Button 1",
+    "Botón 2": "Button 2",
+    "Botón 3": "Button 3",
+    "Pasiva": "Passive",
+    "Disparo (botón 1)": "Shot (button 1)",
+    "Activable (botón 2 o 3)": "Active (button 2 or 3)",
+    " · Nivel %d de %d": " · Level %d of %d",
+    " · Aprendida": " · Learned",
+    "Cada nivel: +20% de fuerza y 10% menos de recarga.": "Each level: +20% power and 10% shorter cooldown.",
+    "Aprender": "Learn",
+    "Subir a nivel %d": "Upgrade to level %d",
+    " · 1 punto de %s": " · 1 %s point",
+    "Usar en botón 1": "Use on button 1",
+    "Poner en botón %d": "Put on button %d",
+    "Quitar pasiva": "Remove passive",
+    "Equipar pasiva": "Equip passive",
+    "No existe": "Doesn't exist",
+    "Al máximo": "Maxed out",
+    "Necesita %s nivel %d": "Needs %s level %d",
+    "Falta 1 punto de %s": "Needs 1 %s point",
+    # Menú principal y ajustes
+    "Duelos elementales de bolsillo": "Pocket-sized elemental duels",
+    "JUGAR": "PLAY",
+    "Duelo con amigos (WiFi)": "Duel a friend (WiFi)",
+    "Ajustes": "Settings",
+    "Salir": "Quit",
+    "Cambiar": "Change",
+    "%s · Nivel %d · %s": "%s · Level %d · %s",
+    "Nivel máximo": "Max level",
+    "¡Hola!": "Hi there!",
+    "Tu nombre": "Your name",
+    "¿Cómo te llamamos en la arena?": "What should we call you in the arena?",
+    "¡Listo!": "Done!",
+    "Efectos": "Sound effects",
+    "Música": "Music",
+    "Temblor de cámara": "Screen shake",
+    "Vibración": "Vibration",
+    "Idioma": "Language",
+    "Listo": "Done",
+    "Sí": "On",
+    "No": "Off",
+    # Red
+    "Duelo con amigos": "Duel a friend",
+    "Los dos teléfonos en la misma red WiFi. Uno crea la partida y el otro se une con la IP que aparece.":
+        "Both phones on the same WiFi. One creates the match and the other joins with the IP shown.",
+    "Crear partida": "Create match",
+    "Unirme a una partida": "Join a match",
+    "Volver": "Back",
+    "‹ Volver": "‹ Back",
+    "Partida creada": "Match created",
+    "Tu amigo tiene que escribir esta IP:": "Your friend needs to type this IP:",
+    "No encuentro la red WiFi. ¿Está prendido el WiFi?": "Can't find the WiFi network. Is WiFi on?",
+    "Esperando a tu rival...": "Waiting for your rival...",
+    "¡A pelear!": "Let's fight!",
+    "Partida abierta en el puerto %d.": "Match open on port %d.",
+    "Unirse": "Join",
+    "Falta la IP": "Enter the IP",
+    "IP inválida": "Invalid IP",
+    "Conectando a %s...": "Connecting to %s...",
+    "¡Tu rival llegó!": "Your rival is here!",
+    "Conectado. Esperá a que tu amigo empiece el duelo.": "Connected. Wait for your friend to start the duel.",
+    "No se pudo conectar. Revisá que estén en la misma WiFi y la IP.": "Couldn't connect. Check you're on the same WiFi and the IP is right.",
+    "no se pudo abrir el puerto": "couldn't open the port",
+    "puerto ocupado": "port in use",
+    "no se pudo conectar": "couldn't connect",
+    "tiempo agotado": "timed out",
+    "conexión ocupada": "connection busy",
+    "código %d": "code %d",
+    "No se pudo crear servidor: %s": "Couldn't create the match: %s",
+    "No se pudo unir a %s:%d (%s)": "Couldn't join %s:%d (%s)",
+    "No se pudo conectar. Misma WiFi, IP y puerto %d.": "Couldn't connect. Same WiFi, IP and port %d.",
+    # Resultados
+    "¡EMPATE!": "DRAW!",
+    "¡GANASTE!": "YOU WIN!",
+    "PERDISTE": "YOU LOSE",
+    "¡Ganaste el torneo! Los rivales ahora suben con vos.": "You won the tournament! Rivals now level up with you.",
+    "Nivel %d": "Level %d",
+    "Primera victoria contra %s: +%d XP extra": "First win against %s: +%d bonus XP",
+    "Siguiente: %s": "Next: %s",
+    "Reintentar": "Try again",
+    "Revancha": "Rematch",
+    "Menú": "Menu",
+    "Se terminó el tiempo con la misma vida.": "Time ran out with equal health.",
+    "Tu pelotita es la última en pie.": "Your pelotita is the last one standing.",
+    "La próxima es tuya.": "You'll get the next one.",
+    "+%d punto de %s": "+%d %s point",
+    "¡Subiste a nivel %d!  %s": "Level up! Now level %d.  %s",
+    "Nivel máximo de esta etapa.": "Max level for this stage.",
+    # Elementos y habilidades
+    "Fuego": "Fire",
+    "Agua": "Water",
+    "Tierra": "Earth",
+    "Aire": "Air",
+    "Disparo de Fuego": "Fire Shot",
+    "Disparo de Agua": "Water Shot",
+    "Disparo de Tierra": "Earth Shot",
+    "Disparo de Viento": "Wind Shot",
+    "Tiro recto que pega fuerte. Cada rango suma daño.": "Straight shot that hits hard. Each rank adds damage.",
+    "Bola de Fuego": "Fireball",
+    "Explota al tocar y quema en área.": "Explodes on contact and burns an area.",
+    "Muro de Fuego": "Fire Wall",
+    "Tres llamas quietas frente a vos que queman y frenan tiros.": "Three still flames in front of you that burn and block shots.",
+    "Brasas": "Embers",
+    "Abanico de cinco chispas de corto alcance.": "Short-range fan of five sparks.",
+    "Ascuas": "Cinders",
+    "+10% de ataque.": "+10% attack.",
+    "Piel Ardiente": "Burning Skin",
+    "Quien te choca se quema: 6 de daño.": "Whoever rams you gets burned: 6 damage.",
+    "Mecha Corta": "Short Fuse",
+    "Los botones 2 y 3 recargan 15% más rápido.": "Buttons 2 and 3 recharge 15% faster.",
+    "Tiro que se curva hacia el rival. Cada rango lo curva más.": "Shot that curves toward the rival. Each rank curves it more.",
+    "Ola": "Wave",
+    "Atraviesa y empuja fuerte.": "Goes through and pushes hard.",
+    "Torbellino": "Swirl",
+    "Dos gotas giran a tu alrededor: pegan y te cubren.": "Two drops orbit you: they hit and protect you.",
+    "Burbuja": "Bubble",
+    "Burbuja lenta y pesada que persigue al rival.": "Slow, heavy bubble that chases the rival.",
+    "Escudo de Agua": "Water Shield",
+    "Recibís 12% menos daño.": "You take 12% less damage.",
+    "Marea": "Tide",
+    "Recuperás 1 de vida cada 4 segundos.": "Recover 1 health every 4 seconds.",
+    "Espuma": "Foam",
+    "Las paredes te hacen 40% menos daño.": "Walls deal 40% less damage to you.",
+    "Tiro pesado que gana los choques. Cada rango suma masa.": "Heavy shot that wins collisions. Each rank adds mass.",
+    "Temblor": "Quake",
+    "Onda alrededor tuyo que golpea y aleja.": "Shockwave around you that hits and knocks back.",
+    "Muro de Tierra": "Earth Wall",
+    "Tres rocas que paran los tiros enemigos.": "Three rocks that stop enemy shots.",
+    "Roca": "Boulder",
+    "Roca lenta y enorme que arrastra al rival.": "Huge, slow boulder that drags the rival along.",
+    "Armadura de Roca": "Rock Armor",
+    "+20% de defensa y 5% menos velocidad.": "+20% defense and 5% less speed.",
+    "Raíces": "Roots",
+    "+30% de masa: te empujan menos.": "+30% mass: you get pushed less.",
+    "Puño de Piedra": "Stone Fist",
+    "La Embestida pega 60% más.": "Ram hits 60% harder.",
+    "El tiro más rápido. Cada rango lo acelera.": "The fastest shot. Each rank speeds it up.",
+    "Ráfaga": "Gust",
+    "Abanico de tres tiros rápidos.": "Fan of three fast shots.",
+    "Tornado": "Tornado",
+    "Remolino que persigue al rival.": "Whirlwind that chases the rival.",
+    "Vendaval": "Gale",
+    "Soplo alrededor tuyo: borra tiros cercanos y empuja.": "Blast around you: wipes out nearby shots and pushes.",
+    "Velocidad del Viento": "Wind Speed",
+    "+12% de velocidad máxima.": "+12% top speed.",
+    "Ojo del Viento": "Eye of the Wind",
+    "Tus tiros vuelan 25% más rápido.": "Your shots fly 25% faster.",
+    "Viento a Favor": "Tailwind",
+    "La Embestida recarga 35% más rápido.": "Ram recharges 35% faster.",
+    "Embestida": "Ram",
+    "Salto de velocidad. Si chocás al rival en plena carga, le pegás.": "Burst of speed. Hit the rival mid-charge to damage them.",
+    "Duelo por Vida": "Health Duel",
+    "Combate 1 contra 1. Gana el primero en reducir la vida del rival a 0.": "1 vs 1 fight. First to bring the rival's health to 0 wins.",
+}
+
+
+# Textos sin palabras que traducir (números, XP, versión).
+SAME = {"+0 XP", "%s %d", "v%s", "%d / %d XP", "%d"}
+
+
+def esc(s: str) -> str:
+    return s.replace("\\", "\\\\").replace('"', '\\"')
+
+
+def check(root: str) -> int:
+    """Lista textos visibles del código que no tienen traducción (tr("...") y datos)."""
+    import glob, re
+    missing = []
+    lit = re.compile(r'(?:tr|translate)\("((?:[^"\\]|\\.)*)"\)')
+    data = re.compile(r'"(?:name|desc|blurb)":\s*"((?:[^"\\]|\\.)*)"')
+    ui = re.compile(r'(?:Ui\.label|Ui\.button|_toggle_row|_slider_row|_dialog|_open_dialog|Ui\.screen\(self,)\(?\s*"((?:[^"\\]|\\.)*)"')
+    for path in glob.glob(os.path.join(root, "scenes", "**", "*.gd"), recursive=True) + glob.glob(os.path.join(root, "scripts", "**", "*.gd"), recursive=True):
+        for line in open(path, encoding="utf-8"):
+            for rx in (lit, data, ui):
+                for m in rx.finditer(line):
+                    t = m.group(1)
+                    if t and re.search(r"[A-Za-zÁÉÍÓÚáéíóúñ]", t) and t not in EN and t not in SAME and t not in missing:
+                        missing.append(t)
+    for t in missing:
+        print("SIN TRADUCIR:", t)
+    print("%d textos sin traducir" % len(missing))
+    return len(missing)
+
+
+def main() -> None:
+    import sys
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    if "--check" in sys.argv:
+        raise SystemExit(1 if check(root) else 0)
+    out = os.path.join(root, "localization", "en.po")
+    lines = [
+        'msgid ""',
+        'msgstr ""',
+        '"Project-Id-Version: Pelotitas\\n"',
+        '"Language: en\\n"',
+        '"MIME-Version: 1.0\\n"',
+        '"Content-Type: text/plain; charset=UTF-8\\n"',
+        '"Content-Transfer-Encoding: 8bit\\n"',
+        "",
+    ]
+    for k, v in EN.items():
+        if "%" in k and k.count("%") != v.count("%"):
+            raise SystemExit("Formato distinto en: " + k)
+        lines += ['msgid "%s"' % esc(k), 'msgstr "%s"' % esc(v), ""]
+    with open(out, "w", encoding="utf-8") as f:
+        f.write("\n".join(lines))
+    print("%d textos -> %s" % (len(EN), out))
+
+
+if __name__ == "__main__":
+    main()

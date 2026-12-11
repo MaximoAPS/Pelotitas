@@ -1,0 +1,685 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Pelotitas\n"
+"Language: en\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "¡YA!"
+msgstr "GO!"
+
+msgid "Caldera"
+msgstr "Caldera"
+
+msgid "Laguna"
+msgstr "Lagoon"
+
+msgid "Cantera"
+msgstr "Quarry"
+
+msgid "Cumbre"
+msgstr "Summit"
+
+msgid "¡La arena se achica!"
+msgstr "The arena is shrinking!"
+
+msgid "Rival"
+msgstr "Rival"
+
+msgid "Pausa"
+msgstr "Paused"
+
+msgid "¿Abandonar el duelo?"
+msgstr "Leave the duel?"
+
+msgid "Reanudar"
+msgstr "Resume"
+
+msgid "Reiniciar"
+msgstr "Restart"
+
+msgid "Volver al torneo"
+msgstr "Back to tournament"
+
+msgid "Salir al menú"
+msgstr "Quit to menu"
+
+msgid "En duelos en red no hay pausa. Si abandonás, cuenta como derrota y gana tu rival."
+msgstr "Online duels can't be paused. If you leave, it counts as a loss and your rival wins."
+
+msgid "Seguir jugando"
+msgstr "Keep playing"
+
+msgid "Abandonar"
+msgstr "Leave"
+
+msgid "Torneo"
+msgstr "Tournament"
+
+msgid "%s · %d de %d rivales vencidos"
+msgstr "%s · %d of %d rivals beaten"
+
+msgid "Vencido"
+msgstr "Beaten"
+
+msgid "Nv %d"
+msgstr "Lv %d"
+
+msgid "Bloqueado"
+msgstr "Locked"
+
+msgid "Rival %d"
+msgstr "Rival %d"
+
+msgid "%s · Nivel %d"
+msgstr "%s · Level %d"
+
+msgid "Ganale a %s para desbloquearlo."
+msgstr "Beat %s to unlock."
+
+msgid "Su kit"
+msgstr "Their kit"
+
+msgid "Primera victoria: +%d XP extra"
+msgstr "First win: +%d bonus XP"
+
+msgid "Ya lo venciste. Ganar sigue dando XP."
+msgstr "Already beaten. Wins still give XP."
+
+msgid "Arena con pilares"
+msgstr "Arena with pillars"
+
+msgid "PELEAR"
+msgstr "FIGHT"
+
+msgid "Chispa"
+msgstr "Spark"
+
+msgid "Recién empieza, igual que vos. Dispara mucho y apunta poco."
+msgstr "Just starting out, like you. Shoots a lot, aims a little."
+
+msgid "Gota"
+msgstr "Droplet"
+
+msgid "Prefiere la distancia. Sus tiros doblan un poco hacia vos."
+msgstr "Keeps their distance. Their shots curve a little toward you."
+
+msgid "Canto Rodado"
+msgstr "Pebble"
+
+msgid "Pesado y directo: te busca para chocarte contra la pared."
+msgstr "Heavy and direct: hunts you down to slam you into the wall."
+
+msgid "Brisa"
+msgstr "Breeze"
+
+msgid "Rapidísima. Si te quedás quieto, te llena de tiros."
+msgstr "Super fast. Stand still and you'll be covered in shots."
+
+msgid "Brasa"
+msgstr "Ember"
+
+msgid "De cerca quema: abanico de chispas y explosiones."
+msgstr "Burns up close: a fan of sparks and explosions."
+
+msgid "Marea Alta"
+msgstr "High Tide"
+
+msgid "Se cubre con gotas que giran y te empuja con olas."
+msgstr "Hides behind spinning drops and pushes you with waves."
+
+msgid "Peñasco"
+msgstr "Crag"
+
+msgid "Pone rocas que paran tus tiros y te tira una enorme."
+msgstr "Drops rocks that stop your shots, then throws a huge one."
+
+msgid "Remolino"
+msgstr "Whirlwind"
+
+msgid "Sus tornados te persiguen y su soplo borra tus tiros."
+msgstr "Their tornadoes chase you and their gust wipes out your shots."
+
+msgid "Volcán"
+msgstr "Volcano"
+
+msgid "Cierra el paso con llamas. Chocarlo quema."
+msgstr "Blocks the way with flames. Ramming them burns."
+
+msgid "Tormenta"
+msgstr "Storm"
+
+msgid "La campeona. No regala nada."
+msgstr "The champion. Gives nothing away."
+
+msgid "Colección"
+msgstr "Collection"
+
+msgid "Pelotitas"
+msgstr "Pelotitas"
+
+msgid "Habilidades"
+msgstr "Skills"
+
+msgid "Nivel %d · %s"
+msgstr "Level %d · %s"
+
+msgid "Ataque"
+msgstr "Attack"
+
+msgid "Defensa"
+msgstr "Defense"
+
+msgid "Velocidad"
+msgstr "Speed"
+
+msgid "Vida"
+msgstr "Health"
+
+msgid "Masa"
+msgstr "Mass"
+
+msgid "Victorias"
+msgstr "Wins"
+
+msgid "Torneo: %d de %d"
+msgstr "Tournament: %d of %d"
+
+msgid "En uso"
+msgstr "In use"
+
+msgid "Usar esta"
+msgstr "Use this one"
+
+msgid "Renombrar"
+msgstr "Rename"
+
+msgid "Borrar"
+msgstr "Delete"
+
+msgid "Lugar libre"
+msgstr "Free slot"
+
+msgid "Cada pelotita nace con un elemento y stats al azar."
+msgstr "Each pelotita is born with a random element and stats."
+
+msgid "+ Nueva pelotita"
+msgstr "+ New pelotita"
+
+msgid "Cancelar"
+msgstr "Cancel"
+
+msgid "Nueva pelotita"
+msgstr "New pelotita"
+
+msgid "Nombre"
+msgstr "Name"
+
+msgid "Crear"
+msgstr "Create"
+
+msgid "Guardar"
+msgstr "Save"
+
+msgid "¿Borrar a %s?"
+msgstr "Delete %s?"
+
+msgid "Se pierden su nivel, sus habilidades y su avance en el torneo. No se puede deshacer. Para confirmar, escribí su nombre."
+msgstr "Their level, skills and tournament progress will be lost. This can't be undone. To confirm, type their name."
+
+msgid "Borrar para siempre"
+msgstr "Delete forever"
+
+msgid "Embestida (neutral): se sube con puntos de tu elemento."
+msgstr "Ram (neutral): upgrade it with points of your element."
+
+msgid "Tus botones"
+msgstr "Your buttons"
+
+msgid "Puntos:"
+msgstr "Points:"
+
+msgid "Botón 1"
+msgstr "Button 1"
+
+msgid "Botón 2"
+msgstr "Button 2"
+
+msgid "Botón 3"
+msgstr "Button 3"
+
+msgid "Pasiva"
+msgstr "Passive"
+
+msgid "Disparo (botón 1)"
+msgstr "Shot (button 1)"
+
+msgid "Activable (botón 2 o 3)"
+msgstr "Active (button 2 or 3)"
+
+msgid " · Nivel %d de %d"
+msgstr " · Level %d of %d"
+
+msgid " · Aprendida"
+msgstr " · Learned"
+
+msgid "Cada nivel: +20% de fuerza y 10% menos de recarga."
+msgstr "Each level: +20% power and 10% shorter cooldown."
+
+msgid "Aprender"
+msgstr "Learn"
+
+msgid "Subir a nivel %d"
+msgstr "Upgrade to level %d"
+
+msgid " · 1 punto de %s"
+msgstr " · 1 %s point"
+
+msgid "Usar en botón 1"
+msgstr "Use on button 1"
+
+msgid "Poner en botón %d"
+msgstr "Put on button %d"
+
+msgid "Quitar pasiva"
+msgstr "Remove passive"
+
+msgid "Equipar pasiva"
+msgstr "Equip passive"
+
+msgid "No existe"
+msgstr "Doesn't exist"
+
+msgid "Al máximo"
+msgstr "Maxed out"
+
+msgid "Necesita %s nivel %d"
+msgstr "Needs %s level %d"
+
+msgid "Falta 1 punto de %s"
+msgstr "Needs 1 %s point"
+
+msgid "Duelos elementales de bolsillo"
+msgstr "Pocket-sized elemental duels"
+
+msgid "JUGAR"
+msgstr "PLAY"
+
+msgid "Duelo con amigos (WiFi)"
+msgstr "Duel a friend (WiFi)"
+
+msgid "Ajustes"
+msgstr "Settings"
+
+msgid "Salir"
+msgstr "Quit"
+
+msgid "Cambiar"
+msgstr "Change"
+
+msgid "%s · Nivel %d · %s"
+msgstr "%s · Level %d · %s"
+
+msgid "Nivel máximo"
+msgstr "Max level"
+
+msgid "¡Hola!"
+msgstr "Hi there!"
+
+msgid "Tu nombre"
+msgstr "Your name"
+
+msgid "¿Cómo te llamamos en la arena?"
+msgstr "What should we call you in the arena?"
+
+msgid "¡Listo!"
+msgstr "Done!"
+
+msgid "Efectos"
+msgstr "Sound effects"
+
+msgid "Música"
+msgstr "Music"
+
+msgid "Temblor de cámara"
+msgstr "Screen shake"
+
+msgid "Vibración"
+msgstr "Vibration"
+
+msgid "Idioma"
+msgstr "Language"
+
+msgid "Listo"
+msgstr "Done"
+
+msgid "Sí"
+msgstr "On"
+
+msgid "No"
+msgstr "Off"
+
+msgid "Duelo con amigos"
+msgstr "Duel a friend"
+
+msgid "Los dos teléfonos en la misma red WiFi. Uno crea la partida y el otro se une con la IP que aparece."
+msgstr "Both phones on the same WiFi. One creates the match and the other joins with the IP shown."
+
+msgid "Crear partida"
+msgstr "Create match"
+
+msgid "Unirme a una partida"
+msgstr "Join a match"
+
+msgid "Volver"
+msgstr "Back"
+
+msgid "‹ Volver"
+msgstr "‹ Back"
+
+msgid "Partida creada"
+msgstr "Match created"
+
+msgid "Tu amigo tiene que escribir esta IP:"
+msgstr "Your friend needs to type this IP:"
+
+msgid "No encuentro la red WiFi. ¿Está prendido el WiFi?"
+msgstr "Can't find the WiFi network. Is WiFi on?"
+
+msgid "Esperando a tu rival..."
+msgstr "Waiting for your rival..."
+
+msgid "¡A pelear!"
+msgstr "Let's fight!"
+
+msgid "Partida abierta en el puerto %d."
+msgstr "Match open on port %d."
+
+msgid "Unirse"
+msgstr "Join"
+
+msgid "Falta la IP"
+msgstr "Enter the IP"
+
+msgid "IP inválida"
+msgstr "Invalid IP"
+
+msgid "Conectando a %s..."
+msgstr "Connecting to %s..."
+
+msgid "¡Tu rival llegó!"
+msgstr "Your rival is here!"
+
+msgid "Conectado. Esperá a que tu amigo empiece el duelo."
+msgstr "Connected. Wait for your friend to start the duel."
+
+msgid "No se pudo conectar. Revisá que estén en la misma WiFi y la IP."
+msgstr "Couldn't connect. Check you're on the same WiFi and the IP is right."
+
+msgid "no se pudo abrir el puerto"
+msgstr "couldn't open the port"
+
+msgid "puerto ocupado"
+msgstr "port in use"
+
+msgid "no se pudo conectar"
+msgstr "couldn't connect"
+
+msgid "tiempo agotado"
+msgstr "timed out"
+
+msgid "conexión ocupada"
+msgstr "connection busy"
+
+msgid "código %d"
+msgstr "code %d"
+
+msgid "No se pudo crear servidor: %s"
+msgstr "Couldn't create the match: %s"
+
+msgid "No se pudo unir a %s:%d (%s)"
+msgstr "Couldn't join %s:%d (%s)"
+
+msgid "No se pudo conectar. Misma WiFi, IP y puerto %d."
+msgstr "Couldn't connect. Same WiFi, IP and port %d."
+
+msgid "¡EMPATE!"
+msgstr "DRAW!"
+
+msgid "¡GANASTE!"
+msgstr "YOU WIN!"
+
+msgid "PERDISTE"
+msgstr "YOU LOSE"
+
+msgid "¡Ganaste el torneo! Los rivales ahora suben con vos."
+msgstr "You won the tournament! Rivals now level up with you."
+
+msgid "Nivel %d"
+msgstr "Level %d"
+
+msgid "Primera victoria contra %s: +%d XP extra"
+msgstr "First win against %s: +%d bonus XP"
+
+msgid "Siguiente: %s"
+msgstr "Next: %s"
+
+msgid "Reintentar"
+msgstr "Try again"
+
+msgid "Revancha"
+msgstr "Rematch"
+
+msgid "Menú"
+msgstr "Menu"
+
+msgid "Se terminó el tiempo con la misma vida."
+msgstr "Time ran out with equal health."
+
+msgid "Tu pelotita es la última en pie."
+msgstr "Your pelotita is the last one standing."
+
+msgid "La próxima es tuya."
+msgstr "You'll get the next one."
+
+msgid "+%d punto de %s"
+msgstr "+%d %s point"
+
+msgid "¡Subiste a nivel %d!  %s"
+msgstr "Level up! Now level %d.  %s"
+
+msgid "Nivel máximo de esta etapa."
+msgstr "Max level for this stage."
+
+msgid "Fuego"
+msgstr "Fire"
+
+msgid "Agua"
+msgstr "Water"
+
+msgid "Tierra"
+msgstr "Earth"
+
+msgid "Aire"
+msgstr "Air"
+
+msgid "Disparo de Fuego"
+msgstr "Fire Shot"
+
+msgid "Disparo de Agua"
+msgstr "Water Shot"
+
+msgid "Disparo de Tierra"
+msgstr "Earth Shot"
+
+msgid "Disparo de Viento"
+msgstr "Wind Shot"
+
+msgid "Tiro recto que pega fuerte. Cada rango suma daño."
+msgstr "Straight shot that hits hard. Each rank adds damage."
+
+msgid "Bola de Fuego"
+msgstr "Fireball"
+
+msgid "Explota al tocar y quema en área."
+msgstr "Explodes on contact and burns an area."
+
+msgid "Muro de Fuego"
+msgstr "Fire Wall"
+
+msgid "Tres llamas quietas frente a vos que queman y frenan tiros."
+msgstr "Three still flames in front of you that burn and block shots."
+
+msgid "Brasas"
+msgstr "Embers"
+
+msgid "Abanico de cinco chispas de corto alcance."
+msgstr "Short-range fan of five sparks."
+
+msgid "Ascuas"
+msgstr "Cinders"
+
+msgid "+10% de ataque."
+msgstr "+10% attack."
+
+msgid "Piel Ardiente"
+msgstr "Burning Skin"
+
+msgid "Quien te choca se quema: 6 de daño."
+msgstr "Whoever rams you gets burned: 6 damage."
+
+msgid "Mecha Corta"
+msgstr "Short Fuse"
+
+msgid "Los botones 2 y 3 recargan 15% más rápido."
+msgstr "Buttons 2 and 3 recharge 15% faster."
+
+msgid "Tiro que se curva hacia el rival. Cada rango lo curva más."
+msgstr "Shot that curves toward the rival. Each rank curves it more."
+
+msgid "Ola"
+msgstr "Wave"
+
+msgid "Atraviesa y empuja fuerte."
+msgstr "Goes through and pushes hard."
+
+msgid "Torbellino"
+msgstr "Swirl"
+
+msgid "Dos gotas giran a tu alrededor: pegan y te cubren."
+msgstr "Two drops orbit you: they hit and protect you."
+
+msgid "Burbuja"
+msgstr "Bubble"
+
+msgid "Burbuja lenta y pesada que persigue al rival."
+msgstr "Slow, heavy bubble that chases the rival."
+
+msgid "Escudo de Agua"
+msgstr "Water Shield"
+
+msgid "Recibís 12% menos daño."
+msgstr "You take 12% less damage."
+
+msgid "Marea"
+msgstr "Tide"
+
+msgid "Recuperás 1 de vida cada 4 segundos."
+msgstr "Recover 1 health every 4 seconds."
+
+msgid "Espuma"
+msgstr "Foam"
+
+msgid "Las paredes te hacen 40% menos daño."
+msgstr "Walls deal 40% less damage to you."
+
+msgid "Tiro pesado que gana los choques. Cada rango suma masa."
+msgstr "Heavy shot that wins collisions. Each rank adds mass."
+
+msgid "Temblor"
+msgstr "Quake"
+
+msgid "Onda alrededor tuyo que golpea y aleja."
+msgstr "Shockwave around you that hits and knocks back."
+
+msgid "Muro de Tierra"
+msgstr "Earth Wall"
+
+msgid "Tres rocas que paran los tiros enemigos."
+msgstr "Three rocks that stop enemy shots."
+
+msgid "Roca"
+msgstr "Boulder"
+
+msgid "Roca lenta y enorme que arrastra al rival."
+msgstr "Huge, slow boulder that drags the rival along."
+
+msgid "Armadura de Roca"
+msgstr "Rock Armor"
+
+msgid "+20% de defensa y 5% menos velocidad."
+msgstr "+20% defense and 5% less speed."
+
+msgid "Raíces"
+msgstr "Roots"
+
+msgid "+30% de masa: te empujan menos."
+msgstr "+30% mass: you get pushed less."
+
+msgid "Puño de Piedra"
+msgstr "Stone Fist"
+
+msgid "La Embestida pega 60% más."
+msgstr "Ram hits 60% harder."
+
+msgid "El tiro más rápido. Cada rango lo acelera."
+msgstr "The fastest shot. Each rank speeds it up."
+
+msgid "Ráfaga"
+msgstr "Gust"
+
+msgid "Abanico de tres tiros rápidos."
+msgstr "Fan of three fast shots."
+
+msgid "Tornado"
+msgstr "Tornado"
+
+msgid "Remolino que persigue al rival."
+msgstr "Whirlwind that chases the rival."
+
+msgid "Vendaval"
+msgstr "Gale"
+
+msgid "Soplo alrededor tuyo: borra tiros cercanos y empuja."
+msgstr "Blast around you: wipes out nearby shots and pushes."
+
+msgid "Velocidad del Viento"
+msgstr "Wind Speed"
+
+msgid "+12% de velocidad máxima."
+msgstr "+12% top speed."
+
+msgid "Ojo del Viento"
+msgstr "Eye of the Wind"
+
+msgid "Tus tiros vuelan 25% más rápido."
+msgstr "Your shots fly 25% faster."
+
+msgid "Viento a Favor"
+msgstr "Tailwind"
+
+msgid "La Embestida recarga 35% más rápido."
+msgstr "Ram recharges 35% faster."
+
+msgid "Embestida"
+msgstr "Ram"
+
+msgid "Salto de velocidad. Si chocás al rival en plena carga, le pegás."
+msgstr "Burst of speed. Hit the rival mid-charge to damage them."
+
+msgid "Duelo por Vida"
+msgstr "Health Duel"
+
+msgid "Combate 1 contra 1. Gana el primero en reducir la vida del rival a 0."
+msgstr "1 vs 1 fight. First to bring the rival's health to 0 wins."

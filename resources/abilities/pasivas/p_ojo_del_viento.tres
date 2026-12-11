@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="StatPassive" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/abilities/implementations/stat_passive.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+ability_id = "p_ojo_del_viento"
+ability_name = "Ojo del Viento"
+element = 3
+description = "Tus tiros vuelan 25% más rápido."
+stat_modifiers = {"shot_speed": 1.25}

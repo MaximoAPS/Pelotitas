@@ -19,10 +19,39 @@ var disparo_fuego = preload("res://resources/abilities/disparo_fuego.tres")
 var disparo_agua = preload("res://resources/abilities/disparo_agua.tres")
 var disparo_tierra = preload("res://resources/abilities/disparo_tierra.tres")
 var disparo_viento = preload("res://resources/abilities/disparo_viento.tres")
+var embestida = preload("res://resources/abilities/embestida.tres")
+const SPECIALS := [
+	preload("res://resources/abilities/especial_fuego.tres"),
+	preload("res://resources/abilities/especial_agua.tres"),
+	preload("res://resources/abilities/especial_tierra.tres"),
+	preload("res://resources/abilities/especial_viento.tres"),
+]
+const PROJECTILE_SCENE := preload("res://scenes/combat/projectile_elemental.tscn")
+const FLOOR_SHADER := preload("res://assets/shaders/arena_floor.gdshader")
+const COUNTDOWN_TIME: float = 3.0
+
+var use_pillars: bool = true
+var _decor: ArenaDecor
+var _ambient: AmbientFx
+var _theme_element: int = -1
+var _pillar_bodies: Node2D
+var _countdown: float = 0.0
+var _last_count: int = -1
+var _local_player: Player = null
+var _rival_player: Player = null
+var _pause: PauseMenu
+## Id del jugador local en los resultados, guardado al empezar: si la red se corta, ya no se puede preguntar.
+var _my_id: int = 0
+var _forfeited: bool = false
 
 
 func _ready() -> void:
 	print("[ArenaDuelo] Iniciando duelo...")
+	# El duelo siempre se congela con la pausa, cuelgue de donde cuelgue (el menú de pausa sigue vivo).
+	process_mode = Node.PROCESS_MODE_PAUSABLE
+	use_pillars = bool(Game.match_config.get("pillars", true))
+	_build_floor()
+	_build_pillars()
 	_apply_arena_layout()
 	player_spawner.spawn_path = player_spawner.get_path_to(players_node)
 	player_spawner.spawn_function = _spawn_player_from_data
@@ -42,6 +71,148 @@ func _ready() -> void:
 	if Net.is_offline():
 		Game.active_mode.on_match_start()
 	_bind_local_hud()
+	_my_id = _local_results_id()
+	_pause = PauseMenu.new()
+	_pause.name = "PauseMenu"
+	_pause.forfeit_requested.connect(_on_forfeit)
+	add_child(_pause)
+	if Net.is_networked() and not Net.is_server:
+		Net.server_disconnected.connect(_on_rival_gone)
+	_start_countdown()
+	Sfx.music("battle")
+
+
+func _exit_tree() -> void:
+	Fx.reset_time()
+	Game.controls_locked = false
+	get_tree().paused = false
+
+
+## Abandono en red: cuenta como derrota y el rival gana (GDD §13).
+func _on_forfeit() -> void:
+	if Game.current_state != Game.GameState.IN_DUEL:
+		return
+	_forfeited = true
+	var rival_id := -1
+	if _rival_player and is_instance_valid(_rival_player):
+		rival_id = _rival_player.get_combat_id()
+	else:
+		# El rival todavía no apareció: en red el id de combate es el peer id.
+		for peer_id in Net.connected_peers.keys():
+			if int(peer_id) != _my_id:
+				rival_id = int(peer_id)
+				break
+	Game.end_duel(rival_id)
+	Net.disconnect_peer()
+
+
+## El rival se fue de la partida en red: gana el que se queda.
+func _on_rival_gone(_peer_id: int = 0) -> void:
+	if Game.current_state != Game.GameState.IN_DUEL or _forfeited:
+		return
+	print("[ArenaDuelo] El rival se desconectó: victoria por abandono")
+	Game.end_duel(_my_id)
+
+
+func _start_countdown() -> void:
+	_countdown = COUNTDOWN_TIME
+	_last_count = -1
+	Game.controls_locked = true
+
+
+func _tick_countdown(delta: float) -> void:
+	if _countdown <= 0.0:
+		return
+	_countdown -= delta
+	var n := int(ceil(_countdown))
+	var hud = get_node_or_null("MobileHUD")
+	if n != _last_count:
+		_last_count = n
+		if n > 0:
+			Sfx.play("beep", 0.8, 0.0)
+			if hud:
+				hud.show_banner(str(n), 0.8)
+	if _countdown <= 0.0:
+		Game.controls_locked = false
+		Sfx.play("go", 0.9, 0.0)
+		if hud:
+			hud.show_banner(tr("¡YA!"), 0.7)
+
+
+## Piso con shader (cuadrícula suave, viñeta y tinte rojo cuando la arena se achica).
+func _build_floor() -> void:
+	var bg := get_node_or_null("Background")
+	if bg is ColorRect:
+		var mat := ShaderMaterial.new()
+		mat.shader = FLOOR_SHADER
+		bg.material = mat
+		bg.color = Color.WHITE
+	var line := get_node_or_null("CenterLine")
+	if line:
+		line.visible = false
+	for wall in $Walls.get_children():
+		var vis := wall.get_node_or_null("Visual")
+		if vis:
+			vis.visible = false
+	_decor = ArenaDecor.new()
+	_decor.name = "Decor"
+	_decor.z_index = 1
+	add_child(_decor)
+	move_child(_decor, $Walls.get_index() + 1)
+	_ambient = AmbientFx.new()
+	_ambient.name = "Ambient"
+	_ambient.z_index = 2
+	add_child(_ambient)
+	_apply_theme(3)
+
+
+## Fuera de línea manda el elemento del rival; en red, el del anfitrión, así los dos ven la misma arena.
+func _theme_from_players(rival: Player) -> int:
+	if Net.is_networked():
+		for child in players_node.get_children():
+			if child is Player and child.get_multiplayer_authority() == 1:
+				return child.elemento
+	return rival.elemento
+
+
+## Paleta de la arena (piso, paredes, pilares, fondo y partículas) según el elemento del rival.
+func _apply_theme(element: int) -> void:
+	if element == _theme_element:
+		return
+	_theme_element = element
+	var th := ArenaTheme.of(element)
+	var bg := get_node_or_null("Background")
+	if bg is ColorRect and bg.material is ShaderMaterial:
+		var m: ShaderMaterial = bg.material
+		m.set_shader_parameter("floor_a", th.floor_a)
+		m.set_shader_parameter("floor_b", th.floor_b)
+		m.set_shader_parameter("line_color", th.glow)
+	if _decor:
+		_decor.set_theme_element(element)
+	if _ambient:
+		_ambient.setup(GameRules.arena_rect_at(_applied_shrink).grow(-GameRules.WALL_THICKNESS), th.ambient, th.glow)
+
+
+## Pilares indestructibles: dañan al chocar como las paredes y frenan los tiros.
+func _build_pillars() -> void:
+	_pillar_bodies = Node2D.new()
+	_pillar_bodies.name = "Pillars"
+	add_child(_pillar_bodies)
+	if not use_pillars:
+		return
+	for pos in GameRules.arena_pillars():
+		var body := StaticBody2D.new()
+		body.position = pos
+		var col := CollisionShape2D.new()
+		var circle := CircleShape2D.new()
+		circle.radius = GameRules.PILLAR_RADIUS
+		col.shape = circle
+		body.add_child(col)
+		_pillar_bodies.add_child(body)
+
+
+func pillar_positions() -> Array[Vector2]:
+	return GameRules.arena_pillars() if use_pillars else ([] as Array[Vector2])
 
 
 func _apply_arena_layout(steps: int = 0, move_spawns: bool = true) -> void:
@@ -63,23 +234,24 @@ func _apply_arena_layout(steps: int = 0, move_spawns: bool = true) -> void:
 			spawn_point_1.position = GameRules.duel_spawn_positions()[0]
 		if spawn_point_2:
 			spawn_point_2.position = GameRules.duel_spawn_positions()[1]
+	var bg_mat = bg.material if bg is ColorRect else null
+	if bg_mat is ShaderMaterial:
+		bg_mat.set_shader_parameter("size", size)
+		bg_mat.set_shader_parameter("danger", float(steps) / float(GameRules.SHRINK_MAX_STEPS))
+	if _decor:
+		_decor.set_layout(rect, pillar_positions(), float(steps) / float(GameRules.SHRINK_MAX_STEPS))
+	if _ambient:
+		_ambient.set_rect(rect.grow(-GameRules.WALL_THICKNESS))
 	var cam := get_node_or_null("Camera2D")
-	if cam is Camera2D:
-		cam.position = GameRules.arena_center()
+	if cam is ArenaCamera:
+		cam.frame_rect(rect)
+		if steps == 0:
+			cam.position = rect.get_center()
 	_place_wall($Walls/WallTop, Vector2(center.x, origin.y + thick * 0.5), Vector2(size.x, thick))
 	_place_wall($Walls/WallBottom, Vector2(center.x, origin.y + size.y - thick * 0.5), Vector2(size.x, thick))
 	_place_wall($Walls/WallLeft, Vector2(origin.x + thick * 0.5, center.y), Vector2(thick, size.y))
 	_place_wall($Walls/WallRight, Vector2(origin.x + size.x - thick * 0.5, center.y), Vector2(thick, size.y))
-	if get_node_or_null("Backdrop") == null:
-		var backdrop := ColorRect.new()
-		backdrop.name = "Backdrop"
-		backdrop.color = Color(0.08, 0.1, 0.12, 1)
-		backdrop.position = Vector2.ZERO
-		backdrop.size = GameRules.VIEWPORT_SIZE
-		backdrop.z_index = -2
-		backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(backdrop)
-		move_child(backdrop, 0)
+	# El fondo detrás de las paredes lo dibuja ArenaDecor con el color de cada tema.
 
 
 func _place_wall(wall: Node2D, center: Vector2, extents: Vector2) -> void:
@@ -111,9 +283,6 @@ func _spawn_player_from_data(data: Variant) -> Node:
 	player.set_multiplayer_authority(peer_id)
 	var el := int(d.get("element", 0))
 	_setup_loadout(player, el, d)
-	var sprite = player.get_node_or_null("Sprite")
-	if sprite and sprite is Polygon2D:
-		sprite.color = GameRules.shot_color(el)
 	call_deferred("_after_networked_player_spawned", player)
 	return player
 
@@ -193,7 +362,7 @@ func _spawn_local_players(spawn_positions: Array[Vector2]) -> void:
 	# Jugador 1 (controlable)
 	var player1 = player_scene.instantiate()
 	player1.position = spawn_positions[0] if spawn_positions.size() > 0 else spawn_point_1.position
-	player1.pelotita_id = "player_1"
+	player1.pelotita_id = UserPrefs.nickname
 	player1.name = "Player1"
 	player1.player_index = 0
 	players_node.add_child(player1)
@@ -208,12 +377,15 @@ func _spawn_local_players(spawn_positions: Array[Vector2]) -> void:
 		player2.name = "Player2Dummy"
 		player2.player_index = 1
 		player2.set_meta("is_dummy", true)
+		var cfg: Dictionary = Game.match_config
+		player2.pelotita_id = str(cfg.get("bot_name", "Rival"))
+		player2.brain = BotBrain.new(float(cfg.get("bot_skill", 0.45)), str(cfg.get("bot_style", "balanced")))
 		players_node.add_child(player2)
-		var dummy_el := (Progression.selected_element() + 2) % 4
-		_setup_loadout(player2, dummy_el, {})
-		var sprite = player2.get_node_or_null("Sprite")
-		if sprite and sprite is Polygon2D:
-			sprite.color = GameRules.shot_color(dummy_el)
+		var dummy_el := int(cfg.get("bot_element", (Progression.selected_element() + 2) % 4))
+		var bot_raw: Dictionary = cfg.get("bot_stats", {}).duplicate()
+		if cfg.has("bot_kit"):
+			bot_raw["kit"] = cfg.bot_kit
+		_setup_loadout(player2, dummy_el, bot_raw)
 		players.append(player2)
 	
 	# Calcular media geométrica y normalizar velocidades
@@ -245,6 +417,7 @@ func _spawn_networked_player(peer_id: int, spawn_pos: Vector2, player_index: int
 	data["spawn_pos"] = spawn_pos
 	data["nickname"] = str(info.get("nickname", "Jugador%d" % peer_id))
 	data["element"] = int(info.get("element", Progression.selected_element() if peer_id == Net.local_peer_id else 0))
+	data["kit"] = info.get("kit", {})
 	player_spawner.spawn(data)
 
 
@@ -290,6 +463,7 @@ func _on_peer_left_arena(peer_id: int) -> void:
 			print("[ArenaDuelo] Removiendo jugador desconectado: peer %d" % peer_id)
 			child.queue_free()
 			break
+	_on_rival_gone(peer_id)
 
 
 func _shot_for_element(element: int) -> Resource:
@@ -306,9 +480,14 @@ func _shot_for_element(element: int) -> Resource:
 
 func _setup_loadout(player: Player, element: int, raw: Dictionary = {}) -> void:
 	var loadout = Loadout.new()
-	var shot = _shot_for_element(element)
-	if shot:
-		loadout.equip_usable(shot.duplicate(), 0)
+	var kit := SkillCatalog.sanitize_kit(raw.get("kit", null), element)
+	for slot in 3:
+		var id: String = kit.loadout[slot]
+		var ab = SkillCatalog.load_ability(id)
+		if ab == null:
+			ab = _fallback_ability(slot, element)
+		ab.rank = int(kit.ranks.get(id, 1))
+		loadout.equip_usable(ab, slot)
 	player.set_loadout(loadout)
 	var stats := GameRules.combat_stats_from(raw)
 	player.ataque = int(stats.ataque)
@@ -318,21 +497,40 @@ func _setup_loadout(player: Player, element: int, raw: Dictionary = {}) -> void:
 	player.elemento = element
 	player.max_health = GameRules.max_health_from_bonus(int(stats.bonus_hp))
 	player.current_health = player.max_health
-	var sprite = player.get_node_or_null("Sprite")
-	if sprite and sprite is Polygon2D:
-		sprite.color = GameRules.shot_color(element)
-	print("[ArenaDuelo] Loadout %s para %s ATK %s DEF %s SPD %s" % [
-		GameRules.shot_name(element), player.pelotita_id, player.ataque, player.defensa, player.velocidad,
+	player.set_element_visual(element)
+	if not str(kit.passive).is_empty():
+		var pas = SkillCatalog.load_ability(kit.passive)
+		if pas is PassiveAbility:
+			loadout.equip_passive(pas)
+	print("[ArenaDuelo] Kit %s para %s ATK %s DEF %s SPD %s pasiva '%s'" % [
+		kit.loadout, player.pelotita_id, player.ataque, player.defensa, player.velocidad, kit.passive,
 	])
 	loadout.trigger_on_equip()
 
 
+func _fallback_ability(slot: int, element: int) -> Resource:
+	match slot:
+		0:
+			return _shot_for_element(element).duplicate()
+		1:
+			return embestida.duplicate()
+		_:
+			return SPECIALS[clampi(element, 0, 3)].duplicate()
+
+
 func _process(delta: float) -> void:
-	if Game.active_mode:
+	_tick_countdown(delta)
+	_update_hud()
+	if Game.active_mode and _countdown <= 0.0:
 		Game.active_mode.process(delta)
 		if Game.active_mode.shrink_steps != _applied_shrink:
 			_applied_shrink = Game.active_mode.shrink_steps
 			_apply_arena_layout(_applied_shrink, false)
+			Sfx.play("wall", 1.0, 0.0)
+			Fx.shake(self, 0.5)
+			var hud = get_node_or_null("MobileHUD")
+			if hud:
+				hud.show_banner(tr("¡La arena se achica!"), 1.2, Color(1, 0.45, 0.4))
 			_clamp_players_to_arena(_applied_shrink)
 
 
@@ -355,6 +553,39 @@ func spawn_projectile(projectile: Projectile) -> void:
 	projectiles_node.add_child(projectile)
 
 
+## Punto único para disparar: local o replicado por red.
+func fire_projectile(caster: Player, ability: UsableAbility, pos: Vector2, dir: Vector2, el: int, d: int, masa: float, speed_px: float, kind: int, extra: Dictionary = {}) -> void:
+	if Net.is_networked():
+		_spawn_projectile_networked.rpc(pos, dir, caster.get_multiplayer_authority(), caster.ataque, el, d, masa, speed_px, kind, extra)
+		return
+	var projectile: Projectile = PROJECTILE_SCENE.instantiate()
+	projectile.initialize(pos, dir, caster.get_multiplayer_authority(), caster.ataque, ability, caster, el, d, masa, speed_px, kind)
+	projectile.apply_extra(extra)
+	spawn_projectile(projectile)
+
+
+## Efecto del Temblor (el daño ya lo aplicó la habilidad).
+func quake_fx(origin: Vector2) -> void:
+	var pal := GameRules.element_palette(2)
+	Fx.ring(self, origin, pal[1], GameRules.QUAKE_RADIUS, 0.4, 12.0)
+	Fx.ring(self, origin, pal[0], GameRules.QUAKE_RADIUS * 0.7, 0.3, 8.0)
+	Fx.burst(self, origin, pal[0], 30, 480.0, 7.0, 0.5)
+	Fx.shake(self, 0.55)
+	Sfx.play("explode", 0.8)
+
+
+func _update_hud() -> void:
+	var hud = get_node_or_null("MobileHUD")
+	if hud == null or not hud.has_method("set_timer"):
+		return
+	var left := GameRules.MATCH_DURATION
+	if Game.active_mode and Game.active_mode.has_method("time_left"):
+		left = Game.active_mode.time_left()
+	hud.set_timer(left)
+	if _local_player and is_instance_valid(_local_player):
+		hud.update_cooldowns(_local_player.loadout)
+
+
 ## Maneja el fin del duelo y muestra la pantalla de resultados
 func _bind_local_hud() -> void:
 	var hud = get_node_or_null("MobileHUD")
@@ -367,9 +598,18 @@ func _bind_local_hud() -> void:
 				local_player = child
 				break
 	if local_player and not local_player.health_changed.is_connected(hud.update_health):
+		_local_player = local_player
 		local_player.health_changed.connect(hud.update_health)
 		hud.update_health(local_player.current_health, local_player.max_health)
 		hud.sync_ability_buttons(local_player.loadout)
+		hud.set_player_info(0, local_player.pelotita_id, local_player.elemento)
+	for child in players_node.get_children():
+		if child is Player and child != local_player and _rival_player != child:
+			_rival_player = child
+			child.health_changed.connect(hud.update_rival_health)
+			hud.update_rival_health(child.current_health, child.max_health)
+			hud.set_player_info(1, child.pelotita_id, child.elemento)
+			_apply_theme(_theme_from_players(child))
 
 
 func _local_results_id() -> int:
@@ -378,12 +618,46 @@ func _local_results_id() -> int:
 	return 0
 
 
+const RESULTS_DELAY := 0.9
+
+
 func _on_duel_ended(winner_id: int) -> void:
 	print("[ArenaDuelo] Duelo finalizado, mostrando resultados")
-	var won := winner_id == _local_results_id()
-	var result: Dictionary = Progression.award_xp_for_match(Progression.selected_id, won, 1)
+	var won := winner_id == _my_id
+	Game.controls_locked = true
+	if _pause:
+		_pause.set_enabled(false)
+	Sfx.music("")
+	Sfx.play("win" if won else "lose", 0.9, 0.0)
+	var before: Dictionary = Progression.selected_pelotita().duplicate(true)
+	var opp_level := int(Game.match_config.get("bot_level", 1))
+	var bonus := 0
+	var camp := int(Game.match_config.get("campaign_index", -1))
+	if won and camp >= 0 and not Net.is_networked():
+		bonus = Campaign.record_win(Progression.selected_pelotita(), camp)
+	var result: Dictionary = Progression.award_xp_for_match(Progression.selected_id, won, opp_level, bonus)
+	result["bonus"] = bonus
+	if camp >= 0 and not Net.is_networked():
+		result["campaign_index"] = camp
+		result["campaign_beaten"] = Campaign.beaten(Progression.selected_pelotita())
+	result["before_level"] = int(before.get("level", 1))
+	result["before_xp"] = int(before.get("experience", 0))
+	result["points"] = _points_gained(before.get("skill_points", {}), Progression.selected_pelotita().get("skill_points", {}))
 	print("[ArenaDuelo] XP: +%s" % result.get("xp_gained", 0))
-	results_screen.show_results(winner_id, _local_results_id())
+	# Un respiro para ver la explosión antes del cartel (tiempo real: ignora la cámara lenta).
+	await get_tree().create_timer(RESULTS_DELAY, true, false, true).timeout
+	if not is_inside_tree() or not is_instance_valid(results_screen):
+		return
+	results_screen.show_results(winner_id, _my_id, result)
+
+
+func _points_gained(before: Dictionary, after: Dictionary) -> Dictionary:
+	var out := {}
+	for el in after:
+		var diff := int(after[el]) - int(before.get(el, 0))
+		if diff > 0:
+			out[int(el)] = diff
+	return out
 
 
 ## RPC: Spawn de proyectil replicado en red
@@ -396,14 +670,12 @@ func _spawn_projectile_networked(
 	element: int,
 	d: int = 20,
 	masa_stat: float = 1.0,
-	speed_px: float = 0.0
+	speed_px: float = 0.0,
+	kind: int = 0,
+	extra: Dictionary = {}
 ) -> void:
-	var projectile_scene = preload("res://scenes/combat/projectile_elemental.tscn")
-	var projectile = projectile_scene.instantiate()
+	var projectile = PROJECTILE_SCENE.instantiate()
 	if projectile is Projectile:
-		var sprite = projectile.get_node_or_null("Sprite2D")
-		if sprite:
-			sprite.modulate = GameRules.shot_color(element)
 		projectile.initialize(
 			spawn_pos,
 			direction,
@@ -414,8 +686,10 @@ func _spawn_projectile_networked(
 			element,
 			d,
 			masa_stat,
-			speed_px
+			speed_px,
+			kind
 		)
+		projectile.apply_extra(extra)
 		projectile.set_multiplayer_authority(owner_id)
 		spawn_projectile(projectile)
 		print("[ArenaDuelo] Proyectil spawneado en red: owner=%d, pos=%v" % [owner_id, spawn_pos])

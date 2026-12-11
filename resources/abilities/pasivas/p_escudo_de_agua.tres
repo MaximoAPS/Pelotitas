@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="StatPassive" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/abilities/implementations/stat_passive.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+ability_id = "p_escudo_de_agua"
+ability_name = "Escudo de Agua"
+element = 1
+description = "Recibís 12% menos daño."
+stat_modifiers = {"dmg_taken": 0.88}

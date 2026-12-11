@@ -31,7 +31,10 @@ var current_health: int = 100:
 		if current_health == value:
 			return
 		var was_alive := current_health > 0
+		var lost := current_health - value
 		current_health = value
+		if lost > 0 and was_alive and is_inside_tree():
+			_damage_feedback(lost)
 		health_changed.emit(current_health, max_health)
 		if was_alive and current_health <= 0:
 			_die()
@@ -44,6 +47,13 @@ var _rmb_held: bool = false
 var pre_slide_velocity: Vector2 = Vector2.ZERO
 var _pre_slide_frame: int = -1
 var _aim_hint: Line2D
+## IA del rival (null = jugador humano o dummy quieto).
+var brain: BotBrain = null
+var visual: BallVisual
+var _mood_t: float = 0.0
+## Modificadores de la pasiva equipada (ver StatPassive).
+var mods: Dictionary = {}
+var _regen_acc: float = 0.0
 
 
 func _ready() -> void:
@@ -52,8 +62,12 @@ func _ready() -> void:
 	TouchInput.ability_fired.connect(_on_ability_fired)
 	if has_node("HealthBar"):
 		health_changed.connect(_on_own_health_bar)
+	visual = BallVisual.new()
+	visual.radius = GameRules.PLAYER_COLLISION_RADIUS
+	visual.element = elemento
+	add_child(visual)
 	_aim_hint = Line2D.new()
-	_aim_hint.width = 5.0
+	_aim_hint.width = 7.0
 	_aim_hint.default_color = Color(1.0, 0.92, 0.35, 0.9)
 	_aim_hint.z_index = 8
 	_aim_hint.visible = false
@@ -67,7 +81,11 @@ func _acceleration(max_speed: float) -> float:
 
 
 func _max_speed_px() -> float:
-	return speed_m_s * GameRules.PIXELS_PER_METER
+	return speed_m_s * GameRules.PIXELS_PER_METER * mod("vmax")
+
+
+func mod(key: String, default_value: float = 1.0) -> float:
+	return float(mods.get(key, default_value))
 
 
 ## Pad + friction. Parallel accel cannot be positive while faster than vmax.
@@ -97,13 +115,21 @@ func _on_own_health_bar(current: int, maximum: int) -> void:
 		bar.value = current
 
 
-func _process(_delta: float) -> void:
+func is_local_human() -> bool:
+	return not _is_dummy() and (Net.is_offline() or Net.has_authority(self))
+
+
+func set_element_visual(el: int) -> void:
+	elemento = el
+	if visual:
+		visual.set_element(el)
+
+
+func _process(delta: float) -> void:
+	_update_visual(delta)
 	if _aim_hint == null:
 		return
-	if _is_dummy() or (Net.is_networked() and not Net.has_authority(self)):
-		_aim_hint.visible = false
-		return
-	if not TouchInput.is_aiming_ability():
+	if not is_local_human() or not TouchInput.is_aiming_ability():
 		_aim_hint.visible = false
 		return
 	var offset := TouchInput.get_ability_aim_offset()
@@ -112,7 +138,50 @@ func _process(_delta: float) -> void:
 		return
 	var dir := offset.normalized()
 	_aim_hint.visible = true
-	_aim_hint.points = PackedVector2Array([dir * 28.0, dir * 78.0])
+	_aim_hint.points = PackedVector2Array([dir * 34.0, dir * 190.0])
+
+
+func _update_visual(delta: float) -> void:
+	if visual == null:
+		return
+	var local := is_local_human() or has_meta("show_as_local")
+	visual.marker_color = Color(1, 1, 1, 0.7) if local else Color(1, 0.35, 0.35, 0.45)
+	visual.marker_local = local
+	visual.velocity_hint = velocity
+	_mood_t = maxf(0.0, _mood_t - delta)
+	if current_health <= 0:
+		visual.mood = "dizzy"
+	elif Game.active_mode and not Game.active_mode.match_running and Game.current_state == Game.GameState.POST_DUEL:
+		visual.mood = "win"
+	elif _mood_t > 0.0 or (is_local_human() and TouchInput.is_aiming_ability()):
+		visual.mood = "aim"
+	else:
+		visual.mood = ""
+	if is_local_human() and TouchInput.is_aiming_ability() and TouchInput.get_ability_aim_offset().length() > 8.0:
+		visual.look_dir = TouchInput.get_ability_aim_offset().normalized()
+	else:
+		var foe := _nearest_foe()
+		if foe:
+			visual.look_dir = (foe.global_position - global_position).normalized()
+		elif velocity.length() > 20.0:
+			visual.look_dir = velocity.normalized()
+
+
+func _nearest_foe() -> Player:
+	var best: Player = null
+	var best_d := INF
+	for node in get_tree().get_nodes_in_group("players"):
+		if node == self or not node is Player:
+			continue
+		var d := global_position.distance_squared_to(node.global_position)
+		if d < best_d:
+			best_d = d
+			best = node
+	return best
+
+
+func _controls_blocked() -> bool:
+	return Game.controls_locked or current_health <= 0
 
 
 func _physics_process(delta: float) -> void:
@@ -123,6 +192,7 @@ func _physics_process(delta: float) -> void:
 		_handle_input(delta)
 	else:
 		_handle_dummy_ai(delta)
+	_tick_regen(delta)
 	pre_slide_velocity = velocity
 	_pre_slide_frame = Engine.get_physics_frames()
 	move_and_slide()
@@ -130,7 +200,21 @@ func _physics_process(delta: float) -> void:
 	_handle_player_collisions()
 
 
+func _tick_regen(delta: float) -> void:
+	var regen := mod("regen", 0.0)
+	if regen <= 0.0 or current_health <= 0 or current_health >= max_health or _controls_blocked():
+		return
+	_regen_acc += regen * delta
+	if _regen_acc >= 1.0:
+		var whole := int(_regen_acc)
+		_regen_acc -= whole
+		heal(whole)
+
+
 func _handle_input(delta: float) -> void:
+	if _controls_blocked():
+		_apply_drive(Vector2.ZERO, delta)
+		return
 	# Movimiento: prioritizar touch input, fallback a teclado para testing en desktop
 	var input_dir = TouchInput.get_move_direction()
 	
@@ -159,6 +243,16 @@ func _handle_input(delta: float) -> void:
 
 
 func _handle_dummy_ai(delta: float) -> void:
+	if _controls_blocked():
+		_apply_drive(Vector2.ZERO, delta)
+		return
+	if brain:
+		var plan: Dictionary = brain.think(self, delta)
+		_apply_drive(plan.move, delta)
+		if loadout:
+			for f in plan.fire:
+				loadout.use_ability(int(f[0]), f[1])
+		return
 	var ARENA_CENTER = GameRules.arena_center()
 	const CENTER_RADIUS = 80.0  # Distance threshold to consider "at center"
 	
@@ -172,20 +266,48 @@ func _handle_dummy_ai(delta: float) -> void:
 	_apply_drive(seek_dir, delta)
 
 
-func take_damage(amount: int, attacker_id: int = -1, impact: Vector2 = Vector2.ZERO) -> void:
+## Daño acumulado por fuente (para balancear con tests/bot_match).
+static var damage_stats: Dictionary = {}
+
+
+func take_damage(amount: int, attacker_id: int = -1, impact: Vector2 = Vector2.ZERO, source: String = "") -> void:
 	var is_dummy = _is_dummy()
 	if not is_dummy and Net.is_networked() and not Net.has_authority(self):
-		rpc_take_damage.rpc_id(get_multiplayer_authority(), amount, attacker_id, impact)
+		rpc_take_damage.rpc_id(get_multiplayer_authority(), amount, attacker_id, impact, source)
 		return
+	if current_health <= 0 or amount <= 0:
+		return
+	var mult := mod("dmg_taken") * (mod("wall_dmg") if source == "wall" else 1.0)
+	if not is_equal_approx(mult, 1.0):
+		amount = maxi(1, int(round(amount * mult)))
+	damage_stats[source] = int(damage_stats.get(source, 0)) + mini(amount, current_health)
 	current_health = max(0, current_health - amount)
 	print("[Player] %s recibió %d de daño, vida: %d/%d" % [pelotita_id, amount, current_health, max_health])
 	if impact.length_squared() > 0.0001:
 		velocity += impact
 
 
+## Respuesta visual/sonora a un golpe (local; el número flota sobre la pelotita).
+func _damage_feedback(amount: int) -> void:
+	var strength := clampf(amount / 25.0, 0.3, 1.6)
+	if visual:
+		visual.hit(strength)
+	var arena := get_parent()
+	var pal := GameRules.element_palette(elemento)
+	Fx.number(arena, global_position, amount, Color(1, 0.95, 0.4) if not is_local_human() else Color(1, 0.35, 0.3))
+	Fx.impact(arena, global_position, Vector2.RIGHT.rotated(randf() * TAU), pal[1], clampf(strength * 0.7, 0.2, 1.0))
+	Fx.burst(arena, global_position, pal[0], 10 + int(strength * 6), 240.0, 5.0, 0.4)
+	if amount >= 18 and current_health > 0:
+		Fx.hitstop(self, 0.07)
+	Fx.shake(self, 0.18 + 0.22 * strength if is_local_human() else 0.1 + 0.1 * strength)
+	Sfx.play("hit", 0.6 + 0.3 * strength)
+	if is_local_human():
+		Sfx.buzz(25 + int(strength * 25))
+
+
 @rpc("any_peer", "reliable")
-func rpc_take_damage(amount: int, attacker_id: int, impact: Vector2) -> void:
-	take_damage(amount, attacker_id, impact)
+func rpc_take_damage(amount: int, attacker_id: int, impact: Vector2, source: String = "") -> void:
+	take_damage(amount, attacker_id, impact, source)
 
 
 func heal(amount: int) -> void:
@@ -194,9 +316,46 @@ func heal(amount: int) -> void:
 
 func _die() -> void:
 	print("[Player] %s murió" % pelotita_id)
+	var pal := GameRules.element_palette(elemento)
+	var arena := get_parent()
+	Fx.flash(arena, global_position, Color(1, 1, 1, 0.95), 110.0, 0.22)
+	Fx.shards(arena, global_position, pal[0], 18, 560.0)
+	Fx.burst(arena, global_position, pal[1], 34, 520.0, 8.0, 0.8)
+	Fx.ring(arena, global_position, pal[1], 170.0, 0.55, 12.0)
+	Fx.ring(arena, global_position, Color(1, 1, 1, 0.8), 90.0, 0.35, 6.0)
+	Fx.screen_flash(arena, Color(pal[1], 0.45), 0.35)
+	Fx.slowmo(self, 0.3, 0.7)
+	Fx.shake(self, 1.0)
+	Sfx.play("explode", 1.0, 0.0)
 	died.emit()
 	# Modo de juego maneja la muerte via signal conectado en register_player
 	# TODO: Desactivar controles, reproducir animación de muerte
+
+
+## Llamado por las habilidades al activarse (sonido, gesto y retroceso).
+func on_ability_used(slot: int, el: int) -> void:
+	_mood_t = 0.35
+	Sfx.play("shoot_%d" % clampi(el, 0, 3), 0.8 if slot == 0 else 1.0)
+	if visual:
+		visual.squash(visual.look_dir, 0.12)
+
+
+func on_dash(dir: Vector2) -> void:
+	_mood_t = 0.5
+	Sfx.play("whoosh")
+	Fx.ring(get_parent(), global_position, Color(1, 1, 1, 0.6), 46.0, 0.25, 4.0)
+	if visual:
+		visual.squash(dir.orthogonal(), 0.2)
+
+
+## Busca el nodo de la arena (el que sabe disparar proyectiles).
+func find_arena() -> Node:
+	var n: Node = get_parent()
+	while n != null:
+		if n.has_method("fire_projectile"):
+			return n
+		n = n.get_parent()
+	return null
 
 
 func set_loadout(new_loadout) -> void:  # Loadout type
@@ -210,8 +369,20 @@ func _on_ability_fired(slot: int, aim_direction: Vector2) -> void:
 		return
 	if Net.is_networked() and not Net.has_authority(self):
 		return
+	if _controls_blocked():
+		return
+	if aim_direction.length_squared() < 0.01:
+		aim_direction = auto_aim()
 	if loadout:
 		loadout.use_ability(slot, aim_direction)
+
+
+## Toque corto sin arrastrar: apunta al rival más cercano.
+func auto_aim() -> Vector2:
+	var foe := _nearest_foe()
+	if foe:
+		return (foe.global_position - global_position).normalized()
+	return visual.look_dir if visual else Vector2.RIGHT
 
 
 ## Calcula y asigna la velocidad normalizada basada en media geométrica
@@ -250,11 +421,13 @@ func _handle_wall_collisions(previous_velocity: Vector2) -> void:
 				var restitution := minf(rebote_jugador, 1.0)
 				incoming = incoming - (1.0 + restitution) * along * normal
 				did_bounce = true
+			if approaching and impact_speed > 90.0:
+				_wall_feedback(collision.get_position(), normal, impact_speed)
 			if approaching and impact_speed > GameRules.WALL_DAMAGE_THRESHOLD:
 				var wall_damage = GameRules.compute_wall_damage(impact_speed, masa, _wall_shrink_steps())
 				if wall_damage > 0:
 					print("[Player] %s chocó contra pared a %.1f px/s → %d daño" % [pelotita_id, impact_speed, wall_damage])
-					take_damage(wall_damage)
+					take_damage(wall_damage, -1, Vector2.ZERO, "wall")
 			if approaching and loadout:
 				loadout.trigger_on_collide_wall(self, collision.get_position(), normal)
 	if did_bounce:
@@ -262,6 +435,19 @@ func _handle_wall_collisions(previous_velocity: Vector2) -> void:
 		if incoming.length() > conserved:
 			incoming = incoming.normalized() * conserved
 		velocity = incoming
+
+
+func _wall_feedback(point: Vector2, normal: Vector2, impact_speed: float) -> void:
+	var k := clampf(impact_speed / 700.0, 0.1, 1.0)
+	if visual:
+		visual.squash(normal, 0.1 + 0.25 * k)
+	Fx.burst(get_parent(), point, Color(0.95, 0.9, 0.8), 4 + int(10 * k), 160.0 + 220.0 * k, 4.0, 0.35)
+	Fx.dust(get_parent(), point, normal, Color(0.85, 0.8, 0.72), 3 + int(5 * k))
+	if k > 0.45:
+		Fx.sparks(get_parent(), point, normal, Color(1, 0.9, 0.6), 4 + int(8 * k), 300.0 + 300.0 * k, 1.2)
+	Sfx.play("wall", 0.3 + 0.7 * k, 0.12)
+	if k > 0.4:
+		Fx.shake(self, 0.25 * k)
 
 
 func _wall_shrink_steps() -> int:
@@ -281,9 +467,11 @@ func _handle_player_collisions() -> void:
 		if collider is Player and collider != self:
 			_apply_elastic_collision(collider, collision)
 			
-			# Trigger de colisión con jugador para habilidades
+			# Trigger de colisión para las habilidades de ambos (cada una se protege de repetir).
 			if loadout:
 				loadout.trigger_on_collide_player(self, collider)
+			if collider.loadout and (Net.is_offline() or Net.has_authority(collider)):
+				collider.loadout.trigger_on_collide_player(collider, self)
 
 
 ## Aplica respuesta de colisión elástica entre dos pelotitas
@@ -311,6 +499,7 @@ func _apply_elastic_collision(other: Player, collision: KinematicCollision2D) ->
 		other_pre = other.velocity
 	var deltas := GameRules.elastic_deltas(pre_slide_velocity, masa, other_pre, other.masa, normal, rebote_jugador, rebote_min_impulse)
 	velocity += deltas.a
+	_bump_feedback(other, normal, (pre_slide_velocity - other_pre).length())
 	var other_delta: Vector2 = deltas.b
 	if Net.is_offline() or Net.has_authority(other):
 		other.velocity += other_delta
@@ -323,3 +512,24 @@ func _apply_elastic_collision(other: Player, collision: KinematicCollision2D) ->
 		global_position += separation_offset
 		if Net.is_offline() or Net.has_authority(other):
 			other.global_position -= separation_offset
+
+
+## Choque entre pelotitas: "boing", chispas y ambas se aplastan.
+func _bump_feedback(other: Player, normal: Vector2, rel_speed: float) -> void:
+	var k := clampf(rel_speed / 800.0, 0.15, 1.0)
+	var mid := (global_position + other.global_position) * 0.5
+	Fx.ring(get_parent(), mid, Color(1, 1, 1, 0.8), 40.0 + 40.0 * k, 0.3, 6.0)
+	Fx.flash(get_parent(), mid, Color(1, 1, 1, 0.9), 26.0 + 34.0 * k, 0.12)
+	Fx.sparks(get_parent(), mid, normal.orthogonal(), Color(1, 0.95, 0.7), 4 + int(8 * k), 320.0 + 360.0 * k, 0.5)
+	Fx.sparks(get_parent(), mid, -normal.orthogonal(), Color(1, 0.95, 0.7), 4 + int(8 * k), 320.0 + 360.0 * k, 0.5)
+	Fx.burst(get_parent(), mid, Color(1, 0.95, 0.7), 6 + int(10 * k), 300.0 * k + 120.0, 5.0, 0.35)
+	if k > 0.55:
+		Fx.hitstop(self, 0.05)
+	Sfx.play("bonk", 0.5 + 0.5 * k, 0.15)
+	Fx.shake(self, 0.15 + 0.35 * k)
+	if visual:
+		visual.squash(normal, 0.12 + 0.25 * k)
+	if other.visual:
+		other.visual.squash(-normal, 0.12 + 0.25 * k)
+	if is_local_human() or other.is_local_human():
+		Sfx.buzz(20 + int(30 * k))

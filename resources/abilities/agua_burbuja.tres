@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ElementalSpecial" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/abilities/implementations/elemental_special.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+ability_id = "burbuja"
+ability_name = "Burbuja"
+element = 1
+description = "Burbuja lenta y pesada que persigue al rival."
+cooldown = 6.0
+ui_icon = "bubble"
+bot_range = 1000.0

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="DashAbility" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/abilities/implementations/dash_ability.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+ability_id = "embestida"
+ability_name = "Embestida"
+element = 0
+description = "Salto de velocidad. Si chocás al rival en plena embestida, le hacés daño extra."
+cooldown = 3.0
+ui_icon = "dash"
+bot_range = 460.0

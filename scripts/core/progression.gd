@@ -17,8 +17,10 @@ enum Element {
 ## Datos de progresión de cada pelotita (key: pelotita_id)
 var pelotitas_data: Dictionary = {}
 var selected_id: String = ""
-const ROSTER_PATH := "user://pelotitas.cfg"
-const ROSTER_CAP := 1
+## Archivo del roster (los tests lo cambian para no pisar la partida real).
+var roster_path := "user://pelotitas.cfg"
+const ROSTER_CAP := 3
+const NAME_MAX := 14
 
 
 func _ready() -> void:
@@ -51,6 +53,7 @@ func create_pelotita(pelotita_id: String) -> Dictionary:
 	var el := GameRules.dominant_element(data.affinity_weights)
 	data["learned_skills"] = [GameRules.basic_shot_id(el)]
 	data["dominant_element"] = el
+	_fill_defaults(data)
 	pelotitas_data[pelotita_id] = data
 	if selected_id.is_empty():
 		selected_id = pelotita_id
@@ -73,13 +76,17 @@ func grant_experience(pelotita_id: String, amount: int) -> void:
 		_level_up(pelotita_id)
 
 
-func award_xp_for_match(pelotita_id: String, won: bool, opponent_level: int) -> Dictionary:
+## bonus: XP extra al ganar (primera victoria contra un rival de la campaña).
+func award_xp_for_match(pelotita_id: String, won: bool, opponent_level: int, bonus: int = 0) -> Dictionary:
 	var xp_gained: int = GameRules.XP_LOSS
 	if not pelotitas_data.has(pelotita_id):
 		return {"xp_gained": 0, "level_ups": [], "capped": false}
 	var data = pelotitas_data[pelotita_id]
 	if won:
-		xp_gained = calculate_win_xp(data.level, opponent_level)
+		xp_gained = calculate_win_xp(data.level, opponent_level) + maxi(bonus, 0)
+		data["wins"] = int(data.get("wins", 0)) + 1
+	else:
+		data["losses"] = int(data.get("losses", 0)) + 1
 	var before_level: int = data.level
 	grant_experience(pelotita_id, xp_gained)
 	var level_ups: Array[int] = []
@@ -171,7 +178,165 @@ func combat_payload() -> Dictionary:
 	var payload := GameRules.combat_stats_from(selected_pelotita())
 	payload["nickname"] = UserPrefs.nickname
 	payload["element"] = selected_element()
+	payload["kit"] = kit_of(selected_pelotita())
 	return payload
+
+
+# --- Árbol de habilidades y loadout --------------------------------------------
+
+## Campos agregados después de la primera versión (migración de partidas viejas).
+func _fill_defaults(data: Dictionary) -> void:
+	var el := int(data.get("dominant_element", GameRules.dominant_element(data.get("affinity_weights", {}))))
+	if not data.get("ranks") is Dictionary:
+		data["ranks"] = SkillCatalog.innate(el)
+		for id in data.get("learned_skills", []):
+			if SkillCatalog.has(str(id)) and not data.ranks.has(str(id)):
+				data.ranks[str(id)] = 1
+	if not data.get("kit") is Dictionary:
+		data["kit"] = {"loadout": SkillCatalog.default_kit(el).loadout, "passive": ""}
+	if not data.has("name"):
+		data["name"] = ["Fueguito", "Gotita", "Piedrita", "Brisita"][clampi(el, 0, 3)]
+	if not data.has("wins"):
+		data["wins"] = 0
+	if not data.has("losses"):
+		data["losses"] = 0
+	if not data.get("campaign") is Dictionary:
+		data["campaign"] = {"beaten": 0}
+
+
+func skill_rank(data: Dictionary, id: String) -> int:
+	var ranks: Dictionary = data.get("ranks", {})
+	return int(ranks.get(id, 0))
+
+
+static func skill_max_rank(id: String) -> int:
+	return 1 if SkillCatalog.type_of(id) == "passive" else SkillCatalog.MAX_RANK
+
+
+## Elemento cuyos puntos se gastan en esta habilidad (la Embestida usa el dominante).
+func skill_cost_element(data: Dictionary, id: String) -> int:
+	var el := SkillCatalog.element_of(id)
+	return int(data.get("dominant_element", 0)) if el < 0 else el
+
+
+## "" si se puede subir; si no, el motivo para mostrar.
+func upgrade_block_reason(data: Dictionary, id: String) -> String:
+	if not SkillCatalog.has(id):
+		return "No existe"
+	var rank := skill_rank(data, id)
+	if rank >= skill_max_rank(id):
+		return "Al máximo"
+	var unlock: Dictionary = SkillCatalog.info(id).get("unlock", {})
+	if rank == 0 and not unlock.is_empty() and skill_rank(data, str(unlock.id)) < int(unlock.rank):
+		return tr("Necesita %s nivel %d") % [SkillCatalog.display_name(str(unlock.id)), int(unlock.rank)]
+	var pts: Dictionary = data.get("skill_points", {})
+	if int(pts.get(skill_cost_element(data, id), 0)) < 1:
+		return tr("Falta 1 punto de %s") % GameRules.element_label(skill_cost_element(data, id))
+	return ""
+
+
+func upgrade_skill(pelotita_id: String, id: String) -> bool:
+	var data: Dictionary = pelotitas_data.get(pelotita_id, {})
+	if data.is_empty() or not upgrade_block_reason(data, id).is_empty():
+		return false
+	var el := skill_cost_element(data, id)
+	data.skill_points[el] = int(data.skill_points[el]) - 1
+	data.ranks[id] = skill_rank(data, id) + 1
+	if not id in data.learned_skills:
+		data.learned_skills.append(id)
+	skill_learned.emit(pelotita_id, id)
+	_save_roster()
+	return true
+
+
+## slot 0: disparo, 1–2: activables, 3: pasiva. Si ya está en el otro botón, se intercambian.
+func equip_skill(pelotita_id: String, id: String, slot: int) -> bool:
+	var data: Dictionary = pelotitas_data.get(pelotita_id, {})
+	if data.is_empty() or skill_rank(data, id) <= 0:
+		return false
+	var t := SkillCatalog.type_of(id)
+	var kit: Dictionary = data.kit
+	if slot == 3:
+		if t != "passive":
+			return false
+		kit.passive = "" if kit.passive == id else id
+	elif slot == 0:
+		if t != "shot":
+			return false
+		kit.loadout[0] = id
+	elif slot in [1, 2]:
+		if t != "usable":
+			return false
+		var other := 3 - slot
+		if kit.loadout[other] == id:
+			kit.loadout[other] = kit.loadout[slot]
+		kit.loadout[slot] = id
+	else:
+		return false
+	_save_roster()
+	return true
+
+
+## Kit listo para la arena: botones, rangos actuales y pasiva.
+func kit_of(data: Dictionary) -> Dictionary:
+	var el := int(data.get("dominant_element", 0))
+	var src: Dictionary = data.get("kit", {})
+	var kit := {"loadout": src.get("loadout", []), "ranks": data.get("ranks", {}), "passive": src.get("passive", "")}
+	return SkillCatalog.sanitize_kit(kit, el)
+
+
+func points_total(data: Dictionary) -> int:
+	var total := 0
+	for v in data.get("skill_points", {}).values():
+		total += int(v)
+	return total
+
+
+# --- Roster (hasta 3 pelotitas) -------------------------------------------------
+
+func can_create() -> bool:
+	return pelotitas_data.size() < ROSTER_CAP
+
+
+func create_named(display_name: String) -> String:
+	if not can_create():
+		return ""
+	var clean := display_name.strip_edges().substr(0, NAME_MAX)
+	if clean.is_empty():
+		clean = "Pelotita"
+	var n := 1
+	var pid := "p_%d" % Time.get_ticks_usec()
+	while pelotitas_data.has(pid):
+		n += 1
+		pid = "p_%d_%d" % [Time.get_ticks_usec(), n]
+	var data := create_pelotita(pid)
+	data["name"] = clean
+	selected_id = pid
+	_save_roster()
+	return pid
+
+
+func rename_pelotita(pelotita_id: String, display_name: String) -> void:
+	var clean := display_name.strip_edges().substr(0, NAME_MAX)
+	if clean.is_empty() or not pelotitas_data.has(pelotita_id):
+		return
+	pelotitas_data[pelotita_id]["name"] = clean
+	_save_roster()
+
+
+## Borra una pelotita. Nunca deja el roster vacío.
+func delete_pelotita(pelotita_id: String) -> bool:
+	if not pelotitas_data.has(pelotita_id) or pelotitas_data.size() <= 1:
+		return false
+	pelotitas_data.erase(pelotita_id)
+	if selected_id == pelotita_id:
+		selected_id = str(pelotitas_data.keys()[0])
+	_save_roster()
+	return true
+
+
+func display_name_of(data: Dictionary) -> String:
+	return str(data.get("name", data.get("id", "Pelotita")))
 
 
 func ensure_roster() -> void:
@@ -198,6 +363,10 @@ func _prune_roster() -> void:
 		selected_id = str(pelotitas_data.keys()[0])
 	var keep := {}
 	keep[selected_id] = pelotitas_data[selected_id]
+	for pid in pelotitas_data.keys():
+		if keep.size() >= ROSTER_CAP:
+			break
+		keep[pid] = pelotitas_data[pid]
 	pelotitas_data = keep
 
 
@@ -211,7 +380,10 @@ func select_pelotita(pelotita_id: String) -> void:
 func reset_pelotita(pelotita_id: String) -> Dictionary:
 	if pelotita_id.is_empty():
 		return {}
+	var old_name := str(pelotitas_data.get(pelotita_id, {}).get("name", ""))
 	var data := create_pelotita(pelotita_id)
+	if not old_name.is_empty():
+		data["name"] = old_name
 	selected_id = pelotita_id
 	_save_roster()
 	return data
@@ -222,12 +394,12 @@ func _save_roster() -> void:
 	var config := ConfigFile.new()
 	config.set_value("roster", "selected", selected_id)
 	config.set_value("roster", "json", JSON.stringify(pelotitas_data))
-	config.save(ROSTER_PATH)
+	config.save(roster_path)
 
 
 func _load_roster() -> void:
 	var config := ConfigFile.new()
-	if config.load(ROSTER_PATH) != OK:
+	if config.load(roster_path) != OK:
 		return
 	selected_id = str(config.get_value("roster", "selected", ""))
 	var parsed: Variant = JSON.parse_string(str(config.get_value("roster", "json", "{}")))
@@ -241,6 +413,8 @@ func _load_roster() -> void:
 				data.skill_points = _int_keys(data.skill_points)
 			if not data.has("dominant_element"):
 				data.dominant_element = GameRules.dominant_element(data.get("affinity_weights", {}))
+			data.dominant_element = int(data.dominant_element)
+			_fill_defaults(data)
 
 
 func _int_keys(src: Dictionary) -> Dictionary:

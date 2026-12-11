@@ -20,6 +20,17 @@ enum GameState {
 
 var current_state: GameState = GameState.BOOT
 var active_mode = null  # Mode type - untyped to avoid circular dependency at parse time
+## Bloquea palanca y botones (cuenta regresiva, fin de duelo, pausa).
+var controls_locked: bool = false
+## Configuración del próximo duelo offline contra la IA (la llena el menú o la campaña).
+## Claves: bot_skill (0..1), bot_style, bot_element, bot_name, bot_level, pillars (bool), stage_id.
+var match_config: Dictionary = {}
+## Reloj de juego en segundos (se frena con la pausa y respeta --fixed-fps); lo usan los cooldowns.
+var clock: float = 0.0
+
+
+func _physics_process(delta: float) -> void:
+	clock += delta
 
 
 func _ready() -> void:
