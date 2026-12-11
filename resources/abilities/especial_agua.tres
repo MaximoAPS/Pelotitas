@@ -8,6 +8,6 @@ ability_id = "ola"
 ability_name = "Ola"
 element = 1
 description = "Atraviesa y empuja muy fuerte: ideal para estrellar al rival contra la pared."
-cooldown = 5.0
+cooldown = 4.5
 ui_icon = "wave"
 bot_range = 420.0

@@ -15,6 +15,12 @@ var _uses := [0, 0, 0]
 var _seen: Dictionary = {}
 ## Con "kits" como 3er argumento, cada partida usa los kits de los rivales del torneo.
 var use_kits: bool = false
+## Con "mirror": mismas stats, mismo estilo y kit inicial; recorre los 12 cruces de elementos
+## (cada uno de los dos lados) y al final muestra victorias por elemento. Sirve para balance.
+var mirror: bool = false
+var _wins_by_el := [0, 0, 0, 0]
+var _games_by_el := [0, 0, 0, 0]
+var _el_pair := [0, 0]
 var _by_skill: Dictionary = {}
 
 
@@ -31,6 +37,7 @@ func _ready() -> void:
 		skill = float(args[1])
 	if args.size() > 2:
 		use_kits = args[2] == "kits"
+		mirror = args[2] == "mirror"
 	Game.duel_ended.connect(func(w): _ended = true; _winner = w)
 	_start_match()
 
@@ -44,6 +51,18 @@ func _start_match() -> void:
 	var el_b := (_match_index + 1 + _match_index / 4) % 4
 	Game.match_config = {"bot_skill": skill, "bot_style": ["balanced", "brawler", "sniper"][_match_index % 3], "bot_element": el_b, "bot_name": "B"}
 	var kit_a := {}
+	if mirror:
+		var pairs := []
+		for a in 4:
+			for b in 4:
+				if a != b:
+					pairs.append([a, b])
+		var pr: Array = pairs[_match_index % pairs.size()]
+		el_a = pr[0]
+		el_b = pr[1]
+		Game.match_config.bot_element = el_b
+		Game.match_config.bot_style = "balanced"
+	_el_pair = [el_a, el_b]
 	if use_kits:
 		var ia := (_match_index * 2) % Campaign.count()
 		var ib := (_match_index * 2 + 1) % Campaign.count()
@@ -58,7 +77,7 @@ func _start_match() -> void:
 	add_child(_arena)
 	var p1: Player = _arena.get_node("Players/Player1")
 	p1.set_meta("is_dummy", true)
-	p1.brain = BotBrain.new(skill, ["sniper", "balanced", "brawler"][_match_index % 3])
+	p1.brain = BotBrain.new(skill, "balanced" if mirror else ["sniper", "balanced", "brawler"][_match_index % 3])
 	_arena._setup_loadout(p1, el_a, {"kit": kit_a} if use_kits else {})
 	print("[BotMatch] Partida %d: %s vs %s" % [_match_index + 1, GameRules.element_label(el_a), GameRules.element_label(el_b)])
 
@@ -82,6 +101,12 @@ func _physics_process(delta: float) -> void:
 				hp.append(p.current_health)
 		print("[BotMatch]   fin a los %.1fs, ganador=%d, vida final=%s" % [_elapsed, _winner, hp])
 		results.append({"t": _elapsed, "winner": _winner, "ended": _ended})
+		_games_by_el[_el_pair[0]] += 1
+		_games_by_el[_el_pair[1]] += 1
+		if _winner == 0:
+			_wins_by_el[_el_pair[0]] += 1
+		elif _winner == 1:
+			_wins_by_el[_el_pair[1]] += 1
 		_arena.queue_free()
 		_arena = null
 		_match_index += 1
@@ -103,6 +128,8 @@ func _finish() -> void:
 	print("[BotMatch] Duración media: %.1fs" % (total_t / maxf(results.size(), 1)))
 	print("[BotMatch] Usos por botón (1, 2, 3): %s" % [_uses])
 	print("[BotMatch] Usos por habilidad: %s" % [_by_skill])
+	for el in 4:
+		print("[BotMatch] %s: %d de %d ganadas" % [GameRules.element_label(el), _wins_by_el[el], _games_by_el[el]])
 	if _uses[0] == 0 or _uses[1] == 0 or _uses[2] == 0:
 		failures += 1
 		print("[BotMatch] FAIL: algún botón nunca se usó")

@@ -74,16 +74,16 @@ const DASH_RAM_DAMAGE: int = 12
 ## Botón 3: especial de cada elemento.
 const FIREBALL_RADIUS: float = 120.0
 const FIREBALL_AOE_DAMAGE: int = 16
-const FIREBALL_HIT_DAMAGE: int = 14
+const FIREBALL_HIT_DAMAGE: int = 12
 const WAVE_LIFETIME: float = 0.85
-const WAVE_DAMAGE: int = 10
+const WAVE_DAMAGE: int = 14
 const WAVE_MASA: float = 3.0
-const QUAKE_RADIUS: float = 190.0
-const QUAKE_DAMAGE: int = 14
+const QUAKE_RADIUS: float = 260.0
+const QUAKE_DAMAGE: int = 20
 const QUAKE_PUSH: float = 560.0
 const GUST_SHOTS: int = 3
 const GUST_SPREAD: float = 0.24
-const GUST_DAMAGE: int = 10
+const GUST_DAMAGE: int = 9
 
 
 static func acceleration_for(max_speed: float) -> float:

@@ -8,6 +8,6 @@ ability_id = "rafaga"
 ability_name = "Ráfaga"
 element = 3
 description = "Abanico de tres tiros rápidos."
-cooldown = 4.0
+cooldown = 4.5
 ui_icon = "gust"
 bot_range = 900.0
