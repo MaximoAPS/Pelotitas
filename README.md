@@ -8,7 +8,17 @@ Juego **mobile-first** online 2D top-down de batallas entre pelotitas elementale
 
 ## Estado Actual
 
-**Jugable** en Godot **4.7.2**: menú, host/join LAN, duelo vs dummy, 4 disparos elementales, física (choque elástico, antimateria tiro-tiro), shrink de arena, XP/level-up y roster (cap 1, con reset). Árbol de habilidades **diseñado** (`docs/GDD.md` §5.5); UI de rangos/T2/pasivas y más skills, no.
+**Versión completa para un jugador, con duelo por WiFi local.** Godot **4.7.2**.
+
+- **Duelo** contra una IA con nivel y estilo (equilibrado, francotirador, peleador), en la Arena de Pilares, 3:00 por duelo. Choque elástico entre pelotitas y contra las paredes, antimateria entre tiros, arena que se achica.
+- **Tres botones de ataque** y una palanca: disparo elemental, Embestida y un especial (12 especiales, 3 por elemento).
+- **Torneo** de 10 rivales con nombre, kit y estilo propios.
+- **Progresión**: XP y niveles, árbol de habilidades con rangos 1 a 3 (4 disparos, 12 activables, 12 pasivas), hasta 3 pelotitas guardadas.
+- **Duelo con amigos** en la misma WiFi; si uno abandona o se corta, gana el otro.
+- Pausa (solo fuera de línea), español e inglés, botón Atrás de Android, ajustes de volumen, vibración y temblor de cámara.
+- Arte, sonido y música originales (ver `CREDITS.md`).
+
+Qué se hizo con cada idea escrita del diseño: `docs/IDEAS.md`. Cambios respecto del GDD: `CHANGELOG.md`.
 
 ## Requisitos
 
@@ -69,7 +79,7 @@ pelotitas/
 │   ├── modes/       # Mode + DueloPorVida + ModeRegistry
 │   └── progression/ # PelotitaData
 ├── resources/abilities/
-├── tests/           # logic_tests + duel_integration (headless)
+├── tests/           # tests headless (lógica, duelo, bots, red, Atrás) y capturas
 └── docs/
 ```
 
@@ -92,36 +102,42 @@ pelotitas/
 - **Palanca / Joystick virtual** (izquierda inferior): Movimiento 360° con deadzone
 
 **Habilidades** (derecha inferior):
-- **Press y hold** en botón (1, 2, o 3): Inicia apuntado
-- **Drag** en la dirección deseada: Apunta hacia donde lanzar
-- **Release**: Dispara la habilidad en esa dirección
+- **Tocar** un botón (1, 2 o 3): dispara al rival automáticamente
+- **Mantener y arrastrar**: apunta a mano; al soltar, dispara
 - Cooldowns entre usos
 
 **Pasiva**:
 - Sin botón - siempre activa automáticamente
 
 **HUD**:
-- **Barra de vida** (superior): HP actual en tiempo real
+- Vida de las dos pelotitas, tiempo restante y botón de pausa arriba
 
 ### Desktop (Testing/Desarrollo)
 - **WASD / Arrow keys**: Movimiento (fallback automático)
 - **1, 2, 3**: Habilidades
 - **Mouse click + drag**: Simula joystick virtual
-- **ESC**: Menú de pausa (TODO)
+- **ESC**: Pausa (en duelo fuera de línea) o Atrás en los menús
 
-## TODOs Críticos
+## Pendiente
 
-Ver `docs/DESIGN.md` para lista completa. Prioridades inmediatas:
+1. Probar en celulares Android reales (rendimiento, tamaño de botones, vibración) y en dos celulares por WiFi.
+2. Exportar el APK firmado (ver `docs/MOBILE_EXPORT.md`).
+3. Elegir la licencia del proyecto (abajo).
+4. Ajustar el balance con partidas humanas; el de ahora sale de partidas entre bots.
 
-1. Probar choque de tiros en LAN (hitbox); gastar puntos / equipar 3
-2. Rangos del disparo básico y primer usable T2 (muro)
-3. UI de XP / árbol / pasiva (1 slot)
-4. Testing en dispositivo Android real
+## Tests
+
+```bash
+godot --headless --path . res://tests/parse_check.tscn
+godot --headless --path . res://tests/logic_tests.tscn
+godot --headless --path . --fixed-fps 60 res://tests/duel_integration.tscn
+godot --headless --path . --fixed-fps 60 res://tests/bot_match.tscn -- 144 0.65 mirror   # balance entre elementos
+```
 
 ## Contribuir
 
-Por ahora, este proyecto está en fase de scaffolding inicial. Consulta `docs/DESIGN.md` para decisiones de diseño bloqueadas antes de proponer cambios grandes.
+Consulta `docs/DESIGN.md` para decisiones de diseño bloqueadas antes de proponer cambios grandes.
 
 ## Licencia
 
-TODO: Definir licencia
+Sin definir todavía: la elige el dueño del proyecto. Las licencias de lo que viene de afuera (la fuente Inter) están en `CREDITS.md`.

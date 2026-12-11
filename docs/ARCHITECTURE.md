@@ -7,32 +7,45 @@ Fuente de verdad de **números locked** en código: `scripts/core/game_rules.gd`
 
 | Autoload | Script | Rol |
 |---|---|---|
-| GameRules | `scripts/core/game_rules.gd` | Fórmulas locked: daño, XP, spawn, afinidad, stats |
+| GameRules | `scripts/core/game_rules.gd` | Fórmulas locked: daño, XP, spawn, afinidad, stats, valores de los especiales |
+| Game | `scripts/core/game.gd` | Estado (menú, duelo, resultados), `clock` de física, datos del duelo en curso |
 | Net | `scripts/core/net.gd` | ENet host/join. `is_networked()` / `is_offline()` (Godot 4.7 siempre tiene OfflineMultiplayerPeer) |
 | Progression | `scripts/core/progression.gd` | XP, level-up, afinidad, stats de pelotita |
 | TouchInput | `scripts/core/touch_input.gd` | Joystick + press-hold-drag-release |
-| UserPrefs | `scripts/core/user_prefs.gd` | Nickname local |
+| UserPrefs | `scripts/core/user_prefs.gd` | Apodo, volumen, vibración, temblor, idioma |
 | ModeRegistry | `scripts/modes/mode_registry.gd` | Factory de modos (`create_mode(id)`) |
+| Sfx | `scripts/core/sfx.gd` | Efectos y música (sigue sonando en pausa) |
+| Ui | `scripts/ui/ui.gd` | Tema, cambio de pantalla (`Ui.go`), botón Atrás (`go_back`) |
+
+Otras clases clave: `SkillCatalog` (árbol y rangos), `Campaign` (torneo), `BotBrain` (IA que usa los mismos controles que un humano), `PauseMenu`, `ElementalSpecial` y `StatPassive` (en `scripts/abilities/implementations/`).
 
 ## Cómo agregar contenido
 
 - **Modo**: heredar `Mode`, registrar en `ModeRegistry._register_default_modes()`, crear con `ModeRegistry.create_mode("id")`.
 - **Habilidad usable**: heredar `UsableAbility` (ver `ElementalShot`), crear `.tres` en `resources/abilities/`. Clase nueva solo si `execute()` hace otra cosa (chorro, recoil, muro). No usar `BallBody` / trajectories stub.
-- **Pasiva**: heredar `PassiveAbility` e implementar `apply`/`remove`. 12 para aprender, 1 slot.
+- **Pasiva**: en general alcanza con un `.tres` de `StatPassive` en `resources/abilities/pasivas/`. 12 para aprender, 1 slot.
+- **Texto**: escribir en español; `python3 tools/make_po.py` regenera `localization/en.po` y `--check` lista lo que falta traducir.
 - **Fórmulas**: no hardcodear daño/XP/spawn; usar `GameRules`.
 
-## Árbol (diseño locked, código no)
+## Árbol
 
-Ver `docs/GDD.md` §5.5. Resumen: disparo nv 2 abre 3 usables T2; cada T2 nv 2 abre su pasiva. Rangos 1–3 refuerzan el rasgo (fuego D, viento speed, tierra masa, agua steer+lifetime). 9 puntos al nivel 10. Primera pasiva = 4 puntos del mismo elemento (nivel 5 mínimo). Loadout 3 usables + 1 pasiva.
-
-Hoy: 4 disparos básicos, slot 0 nada más, `learn_skill` existe, no hay UI de árbol ni rangos.
+Diseño en `docs/GDD.md` §5.5, código en `SkillCatalog` y la pestaña Habilidades de la Colección. Disparo en rango 2 abre sus activables; cada activable en rango 2 abre su pasiva. Rangos 1–3: +20 % de potencia y −10 % de enfriamiento por rango, más el rasgo del elemento en el disparo.
 
 ## Tests headless
 
 ```
-"C:\godot\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64.exe" --headless --path "C:\dev\Pelotitas" "res://tests/logic_tests.tscn"
-"C:\godot\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64.exe" --headless --path "C:\dev\Pelotitas" "res://tests/duel_integration.tscn"
+godot --headless --path . res://tests/parse_check.tscn        # carga todos los scripts y escenas
+godot --headless --path . res://tests/logic_tests.tscn        # reglas, árbol, torneo, idiomas
+godot --headless --path . --fixed-fps 60 res://tests/duel_integration.tscn   # duelo entero + pausa
+godot --headless --path . --fixed-fps 60 res://tests/bot_match.tscn -- 10 0.65 kits      # IA contra IA con kits del torneo
+godot --headless --path . --fixed-fps 60 res://tests/bot_match.tscn -- 144 0.65 mirror   # balance entre elementos
+godot --headless --path . res://tests/back_probe.tscn         # botón Atrás
+# Red: dos procesos
+godot --headless --path . res://tests/net_probe.tscn -- host &
+godot --headless --path . res://tests/net_probe.tscn -- client
 ```
+
+En Windows, reemplazar `godot` por la ruta al ejecutable. Capturas reales: `tests/capture.tscn` (ver su encabezado).
 
 ## Límites de módulo (no inflar)
 
@@ -50,4 +63,4 @@ Hoy: 4 disparos básicos, slot 0 nada más, `learn_skill` existe, no hay UI de �
 
 Cursor: `.cursor/rules/ponytail.mdc` + `pelotitas-architecture.mdc`. Skills: `add-ability`, `add-mode`, `lan-combat`.
 
-No implementado aún (a propósito): pilares de arena, UI de skill tree / rangos / T2, matchmaking. Roster persiste en `user://` (cap 1 por ahora).
+No implementado (a propósito): matchmaking por internet. Roster en `user://`, hasta 3 pelotitas. Ideas pendientes: `docs/IDEAS.md`.

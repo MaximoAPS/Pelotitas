@@ -170,14 +170,29 @@ Si esa carpeta no existe o está vacía, los templates **no** están.
 - `ACCESS_WIFI_STATE`: Listar IP local al hostear
 - `VIBRATE`: Feedback háptico (opcional)
 
-El preset `Android` en `export_presets.cfg` ya marca estos permisos. Exportá a `build/pelotitas.apk`.
+El preset `Android` de tu `export_presets.cfg` local ya marca estos permisos. Ese archivo no está en el repositorio (`.gitignore`) porque guarda rutas de tu PC. Exportá a `build/pelotitas.apk`.
+
+### Íconos
+
+En el preset Android, sección **Launcher Icons**:
+
+- **Main 192x192**: `res://assets/icons/icon_192.png`
+- **Adaptive Foreground 432x432**: `res://assets/icons/adaptive_foreground_432.png`
+- **Adaptive Background 432x432**: `res://assets/icons/adaptive_background_432.png`
+
+Si cambiás `icon.svg`, regenerá los PNG con `godot --headless --path . --script res://tools/make_icons.gd`.
+
+### Botón Atrás
+
+El proyecto tiene `quit_on_go_back` apagado: Atrás cierra diálogos y vuelve de pantalla, en duelo abre la pausa, y solo sale de la app desde el menú principal.
 
 ### LAN en dos celulares (mismo WiFi)
 
 1. Exportar e instalar el APK en ambos (o host en PC + join en el celular).
-2. **Host**: Crear Servidor. Anotar la IP `192.168.x.x` (si hay varias, probar la de WiFi).
-3. **Cliente**: Unirse a Partida, escribir esa IP y puerto `7777`.
-4. Cuando el host vea 1/1, tocar **Iniciar Duelo**. Los dos entran juntos.
+2. En los dos: **Duelo con amigos (WiFi)**.
+3. **Host**: Crear partida. Aparece la IP `192.168.x.x` (si hay varias, probar la de WiFi).
+4. **Cliente**: Unirme a una partida y escribir esa IP.
+5. Cuando el host vea "¡Tu rival llegó!", tocar **¡A pelear!**. Los dos entran juntos.
 5. WiFi de invitado / “aislamiento de AP” suele bloquear LAN: usar la red normal.
 
 Si el host no muestra IP: WiFi apagado, o el celular está en datos móviles.
