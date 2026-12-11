@@ -93,7 +93,7 @@ static func info(id: String) -> Dictionary:
 
 
 static func display_name(id: String) -> String:
-	return str(info(id).get("name", id))
+	return TranslationServer.translate(str(info(id).get("name", id)))
 
 
 static func shot_id(element: int) -> String:

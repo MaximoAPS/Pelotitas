@@ -22,7 +22,7 @@ func _ready() -> void:
 	left.add_theme_constant_override("separation", 16)
 	row.add_child(left)
 	var beaten := Campaign.beaten(_data)
-	var head := Ui.label("%s · %d de %d rivales vencidos" % [Progression.display_name_of(_data), mini(beaten, Campaign.count()), Campaign.count()], 32, Ui.TEXT_DIM)
+	var head := Ui.label(tr("%s · %d de %d rivales vencidos") % [Progression.display_name_of(_data), mini(beaten, Campaign.count()), Campaign.count()], 32, Ui.TEXT_DIM)
 	left.add_child(head)
 	var grid := GridContainer.new()
 	grid.columns = 5
@@ -75,7 +75,7 @@ func _rival_card(i: int) -> Button:
 	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name_l.clip_text = true
 	box.add_child(name_l)
-	var st := Ui.label("Vencido" if won else ("Nv %d" % int(r.level) if unlocked else "Bloqueado"), 24, Ui.GOOD if won else Ui.TEXT_DIM)
+	var st := Ui.label("Vencido" if won else (tr("Nv %d") % int(r.level) if unlocked else "Bloqueado"), 24, Ui.GOOD if won else Ui.TEXT_DIM)
 	st.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(st)
 	return b
@@ -101,11 +101,11 @@ func _select(i: int) -> void:
 	tb.alignment = BoxContainer.ALIGNMENT_CENTER
 	tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(tb)
-	tb.add_child(Ui.label(r.name if unlocked else "Rival %d" % (i + 1), 52, Ui.TEXT, true))
+	tb.add_child(Ui.label(r.name if unlocked else tr("Rival %d") % (i + 1), 52, Ui.TEXT, true))
 	var stats := Campaign.rival_stats(i, int(_data.get("level", 1)), Campaign.is_complete(_data))
-	tb.add_child(Ui.label("%s · Nivel %d" % [GameRules.element_label(int(r.element)), int(stats.level)], 30, pal[1]))
+	tb.add_child(Ui.label(tr("%s · Nivel %d") % [GameRules.element_label(int(r.element)), int(stats.level)], 30, pal[1]))
 	if not unlocked:
-		var lock := Ui.label("Ganale a %s para desbloquearlo." % Campaign.rival(i - 1).name if i > 0 else "", 30, Ui.TEXT_DIM)
+		var lock := Ui.label(tr("Ganale a %s para desbloquearlo.") % tr(Campaign.rival(i - 1).name) if i > 0 else "", 30, Ui.TEXT_DIM)
 		lock.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_detail.add_child(lock)
 		return
@@ -123,7 +123,7 @@ func _select(i: int) -> void:
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_detail.add_child(spacer)
-	var reward := "Primera victoria: +%d XP extra" % Campaign.first_win_bonus(i) if not won else "Ya lo venciste. Ganar sigue dando XP."
+	var reward := tr("Primera victoria: +%d XP extra") % Campaign.first_win_bonus(i) if not won else "Ya lo venciste. Ganar sigue dando XP."
 	var rw := Ui.label(reward, 28, Ui.PRIMARY if not won else Ui.TEXT_DIM)
 	rw.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_detail.add_child(rw)

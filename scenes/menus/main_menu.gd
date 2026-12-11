@@ -138,7 +138,7 @@ func _build_profile_card() -> Control:
 	var edit := Ui.button("Cambiar", _show_name_prompt.bind(false), "ChipButton", 58, 24)
 	name_row.add_child(edit)
 	var level: int = int(data.get("level", 1))
-	var sub := Ui.label("%s · Nivel %d · %s" % [Progression.display_name_of(data), level, GameRules.element_label(el)], 30, GameRules.element_palette(el)[1])
+	var sub := Ui.label(tr("%s · Nivel %d · %s") % [Progression.display_name_of(data), level, GameRules.element_label(el)], 30, GameRules.element_palette(el)[1])
 	info.add_child(sub)
 	var bar := ProgressBar.new()
 	bar.custom_minimum_size = Vector2(0, 30)
@@ -172,6 +172,18 @@ func _open_overlay(content: Control, closable: bool = true) -> void:
 		_overlay.gui_input.connect(func(e: InputEvent) -> void:
 			if e is InputEventScreenTouch and e.pressed:
 				_close_overlay())
+
+
+## Atrás de Android: primero cierra el diálogo abierto (el de bienvenida no se cierra).
+func handle_back() -> bool:
+	if _overlay and is_instance_valid(_overlay):
+		var backs := _overlay.find_children("*", "BaseButton", true, false).filter(func(b: Node) -> bool: return b.has_meta("back"))
+		if not backs.is_empty():
+			(backs[-1] as BaseButton).pressed.emit()
+		elif UserPrefs.named:
+			_close_overlay()
+		return true
+	return false
 
 
 func _close_overlay() -> void:
@@ -233,6 +245,7 @@ func _show_settings() -> void:
 	box.add_child(_toggle_row("Vibración", UserPrefs.vibration, func(on: bool) -> void:
 		UserPrefs.vibration = on
 		Sfx.buzz(40)))
+	box.add_child(_language_row())
 	var close := Ui.button("Listo", _close_overlay, "PrimaryButton", 96, 36)
 	box.add_child(close)
 	_open_overlay(d[0])
@@ -271,6 +284,29 @@ func _toggle_row(text: String, on: bool, on_change: Callable) -> Control:
 		b.theme_type_variation = "PrimaryButton" if v else ""
 		on_change.call(v))
 	row.add_child(b)
+	return row
+
+
+## Idioma: Español / English. Al cambiar se rearma el menú en el idioma nuevo.
+func _language_row() -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	var l := Ui.label("Idioma", 34)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(l)
+	var current := UserPrefs.effective_language()
+	for opt in [["es", "Español"], ["en", "English"]]:
+		var code: String = opt[0]
+		var b := Ui.button(opt[1], func() -> void:
+			if UserPrefs.effective_language() == code:
+				return
+			UserPrefs.set_language(code)
+			Ui.go("res://scenes/menus/main_menu.tscn"),
+			"PrimaryButton" if code == current else "", 72, 30)
+		# Los nombres de idioma se muestran siempre en su propio idioma.
+		b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		b.custom_minimum_size.x = 190
+		row.add_child(b)
 	return row
 
 
@@ -354,7 +390,7 @@ func _on_host_game_pressed() -> void:
 	cancel.set_meta("back", true)
 	box.add_child(cancel)
 	waiting_for_players = true
-	label_lan_status.text = "Partida abierta en el puerto %d." % GameRules.DEFAULT_LAN_PORT
+	label_lan_status.text = tr("Partida abierta en el puerto %d.") % GameRules.DEFAULT_LAN_PORT
 	_open_overlay(d[0], false)
 
 
@@ -434,7 +470,7 @@ func _on_join_dialog_confirmed() -> void:
 	if not Net.is_probable_ipv4(ip):
 		_join_ip_label.text = "IP inválida"
 		return
-	label_lan_status.text = "Conectando a %s..." % ip
+	label_lan_status.text = tr("Conectando a %s...") % ip
 	var error = Net.join_server(ip, port)
 	if error != OK:
 		label_lan_status.text = Net.last_error_text

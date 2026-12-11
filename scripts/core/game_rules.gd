@@ -308,7 +308,7 @@ static func shot_color(element: int) -> Color:
 
 
 static func shot_name(element: int) -> String:
-	return ["Disparo de Fuego", "Disparo de Agua", "Disparo de Tierra", "Disparo de Viento"][clampi(element, 0, 3)]
+	return TranslationServer.translate(["Disparo de Fuego", "Disparo de Agua", "Disparo de Tierra", "Disparo de Viento"][clampi(element, 0, 3)])
 
 
 static func shot_blurb(element: int) -> String:
@@ -334,7 +334,7 @@ static func basic_shot_path(element: int) -> String:
 
 
 static func element_label(element: int) -> String:
-	return ["Fuego", "Agua", "Tierra", "Aire"][clampi(element, 0, 3)]
+	return TranslationServer.translate(["Fuego", "Agua", "Tierra", "Aire"][clampi(element, 0, 3)])
 
 
 static func dominant_element(weights: Dictionary) -> int:

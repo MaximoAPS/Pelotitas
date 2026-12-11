@@ -18,6 +18,8 @@ var _last_play: Dictionary = {}
 
 
 func _ready() -> void:
+	# Los clics del menú de pausa tienen que sonar con el árbol pausado.
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	for i in VOICES:
 		var p := AudioStreamPlayer.new()
@@ -66,6 +68,11 @@ func music(track: String) -> void:
 	_music.stream = stream
 	_music.volume_db = linear_to_db(clampf(music_volume, 0.001, 1.0))
 	_music.play()
+
+
+## Congela o retoma la música (pausa del duelo).
+func music_pause(on: bool) -> void:
+	_music.stream_paused = on
 
 
 func set_volumes(sfx: float, mus: float) -> void:

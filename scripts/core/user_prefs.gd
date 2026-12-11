@@ -35,6 +35,25 @@ func load_prefs() -> void:
 	if nickname.is_empty():
 		nickname = "Jugador%d" % randi_range(1000, 9999)
 		save_prefs()
+	apply_language()
+
+
+## Idioma en uso: el elegido en Ajustes, o el del teléfono (inglés si está en inglés,
+## español para todo lo demás, como pide el GDD §11).
+func effective_language() -> String:
+	if language == "es" or language == "en":
+		return language
+	return "en" if OS.get_locale_language() == "en" else "es"
+
+
+func set_language(lang: String) -> void:
+	language = lang
+	apply_language()
+	save_prefs()
+
+
+func apply_language() -> void:
+	TranslationServer.set_locale(effective_language())
 
 
 ## Guarda preferencias a disco

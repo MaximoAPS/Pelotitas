@@ -100,12 +100,13 @@ func _draw() -> void:
 	if _ready_flash > 0.0:
 		draw_arc(c, r + 10.0 * (1.0 - _ready_flash), 0, TAU, 48, Color(1, 1, 1, _ready_flash), 6.0, true)
 	if not label_text.is_empty():
+		var shown := tr(label_text)
 		var font2 := ThemeDB.fallback_font
 		var fs2 := 22
-		var w2 := font2.get_string_size(label_text, HORIZONTAL_ALIGNMENT_CENTER, -1, fs2).x
+		var w2 := font2.get_string_size(shown, HORIZONTAL_ALIGNMENT_CENTER, -1, fs2).x
 		var pos := c + Vector2(-w2 * 0.5, r + 30.0)
-		draw_string_outline(font2, pos, label_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2, 6, Color(0, 0, 0, 0.7))
-		draw_string(font2, pos, label_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2, Color(1, 1, 1, 0.9))
+		draw_string_outline(font2, pos, shown, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2, 6, Color(0, 0, 0, 0.7))
+		draw_string(font2, pos, shown, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2, Color(1, 1, 1, 0.9))
 
 
 func _draw_icon(c: Vector2, s: float, col: Color) -> void:

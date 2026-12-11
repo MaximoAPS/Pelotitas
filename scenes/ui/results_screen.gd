@@ -67,7 +67,7 @@ func show_results(winner_id: int, local_player_id: int = 1, xp: Dictionary = {})
 		box.add_child(xp_box)
 		var head := HBoxContainer.new()
 		xp_box.add_child(head)
-		_level_label = Ui.label("Nivel %d" % int(xp.get("before_level", 1)), 34)
+		_level_label = Ui.label(tr("Nivel %d") % int(xp.get("before_level", 1)), 34)
 		_level_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		head.add_child(_level_label)
 		_xp_label = Ui.label("+0 XP", 34, Ui.GOOD)
@@ -88,12 +88,12 @@ func show_results(winner_id: int, local_player_id: int = 1, xp: Dictionary = {})
 	if camp >= 0:
 		var next := camp + 1 if won else camp
 		if won and int(xp.get("bonus", 0)) > 0:
-			var bonus_lbl := Ui.label("Primera victoria contra %s: +%d XP extra" % [Campaign.rival(camp).name, int(xp.bonus)], 30, Ui.PRIMARY)
+			var bonus_lbl := Ui.label(tr("Primera victoria contra %s: +%d XP extra") % [tr(Campaign.rival(camp).name), int(xp.bonus)], 30, Ui.PRIMARY)
 			bonus_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			box.add_child(bonus_lbl)
 			box.move_child(bonus_lbl, box.get_child_count() - 2)
 		if next < Campaign.count():
-			var label := "Siguiente: %s" % Campaign.rival(next).name if won else "Reintentar"
+			var label := tr("Siguiente: %s") % tr(Campaign.rival(next).name) if won else "Reintentar"
 			var go_btn := Ui.button(label, _on_campaign_pressed.bind(next), "PrimaryButton", 104, 40)
 			go_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			buttons.add_child(go_btn)
@@ -155,14 +155,14 @@ func _animate_xp(xp: Dictionary) -> void:
 	if not points.is_empty():
 		var parts: PackedStringArray = []
 		for e in points:
-			parts.append("+%d punto de %s" % [int(points[e]), GameRules.element_label(int(e))])
-		_extra.text = "¡Subiste a nivel %d!  %s" % [level, ", ".join(parts)]
+			parts.append(tr("+%d punto de %s") % [int(points[e]), GameRules.element_label(int(e))])
+		_extra.text = tr("¡Subiste a nivel %d!  %s") % [level, ", ".join(parts)]
 	elif bool(xp.get("capped", false)):
 		_extra.text = "Nivel máximo de esta etapa."
 
 
 func _set_bar(level: int, cur: float) -> void:
-	_level_label.text = "Nivel %d" % level
+	_level_label.text = tr("Nivel %d") % level
 	_bar.max_value = maxi(1, Progression.xp_required_for_level(level + 1))
 	_bar.value = cur
 
@@ -170,7 +170,7 @@ func _set_bar(level: int, cur: float) -> void:
 func _level_up_fx(level: int) -> void:
 	Sfx.play("levelup", 0.9, 0.0)
 	Sfx.buzz(60)
-	_level_label.text = "Nivel %d" % level
+	_level_label.text = tr("Nivel %d") % level
 	_level_label.pivot_offset = _level_label.size * 0.5
 	var tw := _level_label.create_tween()
 	tw.tween_property(_level_label, "scale", Vector2(1.35, 1.35), 0.12)

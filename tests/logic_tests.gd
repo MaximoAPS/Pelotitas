@@ -35,6 +35,7 @@ func _ready() -> void:
 	_test_skill_tree_and_kit(failures)
 	_test_campaign(failures)
 	_test_stat_passive(failures)
+	_test_i18n(failures)
 	print("[LogicTests] Done. Failures: %d" % failures.size())
 	for f in failures:
 		print("  FAIL: %s" % f)
@@ -452,3 +453,22 @@ func _test_stat_passive(failures: Array[String]) -> void:
 	if p.ataque != 66 or not is_equal_approx(p.mod("atk"), 1.1):
 		failures.append("Ascuas should give +10%% attack, got %d" % p.ataque)
 	p.free()
+
+
+func _test_i18n(failures: Array[String]) -> void:
+	var before := TranslationServer.get_locale()
+	TranslationServer.set_locale("en")
+	if tr("Torneo") != "Tournament":
+		failures.append("en: Torneo should be Tournament, got %s" % tr("Torneo"))
+	if SkillCatalog.display_name("ola") != "Wave":
+		failures.append("en: skill name not translated: %s" % SkillCatalog.display_name("ola"))
+	if GameRules.element_label(0) != "Fire":
+		failures.append("en: element label not translated: %s" % GameRules.element_label(0))
+	if tr("Nivel %d · %s") % [3, "Fire"] != "Level 3 · Fire":
+		failures.append("en: formatted text not translated")
+	if Campaign.match_config(0, {"level": 1}).get("bot_name") != "Spark":
+		failures.append("en: rival name not translated")
+	TranslationServer.set_locale("es")
+	if tr("Torneo") != "Torneo" or GameRules.element_label(0) != "Fuego":
+		failures.append("es should show the Spanish text")
+	TranslationServer.set_locale(before)

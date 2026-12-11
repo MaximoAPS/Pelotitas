@@ -37,10 +37,16 @@ var _countdown: float = 0.0
 var _last_count: int = -1
 var _local_player: Player = null
 var _rival_player: Player = null
+var _pause: PauseMenu
+## Id del jugador local en los resultados, guardado al empezar: si la red se corta, ya no se puede preguntar.
+var _my_id: int = 0
+var _forfeited: bool = false
 
 
 func _ready() -> void:
 	print("[ArenaDuelo] Iniciando duelo...")
+	# El duelo siempre se congela con la pausa, cuelgue de donde cuelgue (el menú de pausa sigue vivo).
+	process_mode = Node.PROCESS_MODE_PAUSABLE
 	use_pillars = bool(Game.match_config.get("pillars", true))
 	_build_floor()
 	_build_pillars()
@@ -63,12 +69,40 @@ func _ready() -> void:
 	if Net.is_offline():
 		Game.active_mode.on_match_start()
 	_bind_local_hud()
+	_my_id = _local_results_id()
+	_pause = PauseMenu.new()
+	_pause.name = "PauseMenu"
+	_pause.forfeit_requested.connect(_on_forfeit)
+	add_child(_pause)
+	if Net.is_networked() and not Net.is_server:
+		Net.server_disconnected.connect(_on_rival_gone)
 	_start_countdown()
 	Sfx.music("battle")
 
 
 func _exit_tree() -> void:
 	Game.controls_locked = false
+	get_tree().paused = false
+
+
+## Abandono en red: cuenta como derrota y el rival gana (GDD §13).
+func _on_forfeit() -> void:
+	if Game.current_state != Game.GameState.IN_DUEL:
+		return
+	_forfeited = true
+	var rival_id := -1
+	if _rival_player and is_instance_valid(_rival_player):
+		rival_id = _rival_player.get_combat_id()
+	Game.end_duel(rival_id)
+	Net.disconnect_peer()
+
+
+## El rival se fue de la partida en red: gana el que se queda.
+func _on_rival_gone(_peer_id: int = 0) -> void:
+	if Game.current_state != Game.GameState.IN_DUEL or _forfeited:
+		return
+	print("[ArenaDuelo] El rival se desconectó: victoria por abandono")
+	Game.end_duel(_my_id)
 
 
 func _start_countdown() -> void:
@@ -93,7 +127,7 @@ func _tick_countdown(delta: float) -> void:
 		Game.controls_locked = false
 		Sfx.play("go", 0.9, 0.0)
 		if hud:
-			hud.show_banner("¡YA!", 0.7)
+			hud.show_banner(tr("¡YA!"), 0.7)
 
 
 ## Piso con shader (cuadrícula suave, viñeta y tinte rojo cuando la arena se achica).
@@ -395,6 +429,7 @@ func _on_peer_left_arena(peer_id: int) -> void:
 			print("[ArenaDuelo] Removiendo jugador desconectado: peer %d" % peer_id)
 			child.queue_free()
 			break
+	_on_rival_gone(peer_id)
 
 
 func _shot_for_element(element: int) -> Resource:
@@ -461,7 +496,7 @@ func _process(delta: float) -> void:
 			Fx.shake(self, 0.5)
 			var hud = get_node_or_null("MobileHUD")
 			if hud:
-				hud.show_banner("¡La arena se achica!", 1.2, Color(1, 0.45, 0.4))
+				hud.show_banner(tr("¡La arena se achica!"), 1.2, Color(1, 0.45, 0.4))
 			_clamp_players_to_arena(_applied_shrink)
 
 
@@ -550,8 +585,10 @@ func _local_results_id() -> int:
 
 func _on_duel_ended(winner_id: int) -> void:
 	print("[ArenaDuelo] Duelo finalizado, mostrando resultados")
-	var won := winner_id == _local_results_id()
+	var won := winner_id == _my_id
 	Game.controls_locked = true
+	if _pause:
+		_pause.set_enabled(false)
 	Sfx.music("")
 	Sfx.play("win" if won else "lose", 0.9, 0.0)
 	var before: Dictionary = Progression.selected_pelotita().duplicate(true)
@@ -569,7 +606,7 @@ func _on_duel_ended(winner_id: int) -> void:
 	result["before_xp"] = int(before.get("experience", 0))
 	result["points"] = _points_gained(before.get("skill_points", {}), Progression.selected_pelotita().get("skill_points", {}))
 	print("[ArenaDuelo] XP: +%s" % result.get("xp_gained", 0))
-	results_screen.show_results(winner_id, _local_results_id(), result)
+	results_screen.show_results(winner_id, _my_id, result)
 
 
 func _points_gained(before: Dictionary, after: Dictionary) -> Dictionary:

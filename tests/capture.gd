@@ -2,6 +2,7 @@ extends Node
 ## Captura de pantalla para revisar arte: godot --path . res://tests/capture.tscn -- <scene> <out.png> [frames]
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	var args := OS.get_cmdline_user_args()
 	var scene_path: String = args[0] if args.size() > 0 else "res://scenes/menus/main_menu.tscn"
 	var out: String = args[1] if args.size() > 1 else "user://capture.png"
@@ -9,6 +10,9 @@ func _ready() -> void:
 	var demo := args.size() > 3 and args[3] == "demo"
 	var p1_kit := -1
 	for a in args.slice(3):
+		if a.begins_with("lang:"):
+			# lang:en  → captura con el juego en inglés.
+			TranslationServer.set_locale(a.substr(5))
 		if a.begins_with("campaign:"):
 			# campaign:N  → pelea contra el rival N del torneo; en demo, P1 usa el kit del rival N+1.
 			var n := int(a.substr(9))
@@ -32,10 +36,16 @@ func _ready() -> void:
 			for i in 20:
 				await get_tree().process_frame
 			var parts := a.substr(5).split(":")
+			# call:Hijo/metodo llama el método de un nodo hijo (p. ej. PauseMenu/open).
+			var target: Node = inst
+			var method: String = parts[0]
+			if "/" in method:
+				target = inst.get_node(method.get_base_dir())
+				method = method.get_file()
 			if parts.size() > 1:
-				inst.call(parts[0], int(parts[1]))
+				target.call(method, int(parts[1]))
 			else:
-				inst.call(parts[0])
+				target.call(method)
 	var fire_slots: Array = []
 	for a in args.slice(3):
 		if a.begins_with("fire:"):

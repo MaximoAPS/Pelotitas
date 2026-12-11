@@ -228,10 +228,10 @@ func upgrade_block_reason(data: Dictionary, id: String) -> String:
 		return "Al máximo"
 	var unlock: Dictionary = SkillCatalog.info(id).get("unlock", {})
 	if rank == 0 and not unlock.is_empty() and skill_rank(data, str(unlock.id)) < int(unlock.rank):
-		return "Necesita %s nivel %d" % [SkillCatalog.display_name(str(unlock.id)), int(unlock.rank)]
+		return tr("Necesita %s nivel %d") % [SkillCatalog.display_name(str(unlock.id)), int(unlock.rank)]
 	var pts: Dictionary = data.get("skill_points", {})
 	if int(pts.get(skill_cost_element(data, id), 0)) < 1:
-		return "Falta 1 punto de %s" % GameRules.element_label(skill_cost_element(data, id))
+		return tr("Falta 1 punto de %s") % GameRules.element_label(skill_cost_element(data, id))
 	return ""
 
 

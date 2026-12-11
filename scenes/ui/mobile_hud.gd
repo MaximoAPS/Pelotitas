@@ -204,7 +204,7 @@ func _draw_timer(s: Vector2, font: Font) -> void:
 	var urgent := _time_left <= 10.0
 	var fs := 64 if not urgent else 64 + int(10.0 * absf(sin(_time_left * PI)))
 	var w := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	var pos := Vector2(s.x * 0.5 - w * 0.5, 84)
+	var pos := Vector2(s.x * 0.5 - w * 0.5, 165)
 	var col := Color(1, 0.3, 0.25) if urgent else Color.WHITE
 	_overlay.draw_string_outline(font, pos, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 12, Color(0.05, 0.03, 0.1, 0.9))
 	_overlay.draw_string(font, pos, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)

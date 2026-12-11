@@ -53,7 +53,7 @@ func error_text(error: Error) -> String:
 		ERR_BUSY:
 			return "conexión ocupada"
 		_:
-			return "código %d" % error
+			return tr("código %d") % error
 
 
 func sanitize_address(raw: String) -> String:
@@ -82,7 +82,7 @@ func create_server(port: int = GameRules.DEFAULT_LAN_PORT, max_clients: int = 2)
 	var error = peer.create_server(port, max_clients)
 	
 	if error != OK:
-		last_error_text = "No se pudo crear servidor: %s" % error_text(error)
+		last_error_text = tr("No se pudo crear servidor: %s") % error_text(error)
 		print("[Net] %s" % last_error_text)
 		return error
 	
@@ -107,7 +107,7 @@ func join_server(address: String = "127.0.0.1", port: int = GameRules.DEFAULT_LA
 	var error = peer.create_client(address, port)
 	
 	if error != OK:
-		last_error_text = "No se pudo unir a %s:%d (%s)" % [address, port, error_text(error)]
+		last_error_text = tr("No se pudo unir a %s:%d (%s)") % [address, port, error_text(error)]
 		print("[Net] %s" % last_error_text)
 		return error
 	
@@ -161,7 +161,7 @@ func _on_server_disconnected() -> void:
 
 
 func _on_connection_failed() -> void:
-	last_error_text = "No se pudo conectar. Misma WiFi, IP y puerto %d." % GameRules.DEFAULT_LAN_PORT
+	last_error_text = tr("No se pudo conectar. Misma WiFi, IP y puerto %d.") % GameRules.DEFAULT_LAN_PORT
 	print("[Net] Falló la conexión")
 	disconnect_peer()
 	connection_failed.emit()

@@ -91,7 +91,7 @@ func _pelotita_card(pid: String) -> Control:
 	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(name_l)
 	var pal := GameRules.element_palette(el)
-	var sub := Ui.label("Nivel %d · %s" % [int(data.get("level", 1)), GameRules.element_label(el)], 32, pal[1])
+	var sub := Ui.label(tr("Nivel %d · %s") % [int(data.get("level", 1)), GameRules.element_label(el)], 32, pal[1])
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(sub)
 	var hp := GameRules.max_health_from_bonus(int(GameRules.combat_stats_from(data).bonus_hp))
@@ -105,7 +105,7 @@ func _pelotita_card(pid: String) -> Control:
 			["Masa", "%.2f" % float(data.get("masa", 1.0))], ["Victorias", "%d / %d" % [int(data.get("wins", 0)), int(data.get("wins", 0)) + int(data.get("losses", 0))]]]:
 		grid.add_child(Ui.label(str(pair[0]), 26, Ui.TEXT_DIM))
 		grid.add_child(Ui.label(str(pair[1]), 26, Ui.TEXT))
-	var camp := Ui.label("Torneo: %d de %d" % [mini(Campaign.beaten(data), Campaign.count()), Campaign.count()], 26, Ui.TEXT_DIM)
+	var camp := Ui.label(tr("Torneo: %d de %d") % [mini(Campaign.beaten(data), Campaign.count()), Campaign.count()], 26, Ui.TEXT_DIM)
 	camp.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(camp)
 	if selected:
@@ -226,7 +226,7 @@ func _rename_dialog(pid: String) -> void:
 ## Borrar pide escribir el nombre: no se puede deshacer (GDD 4).
 func _delete_dialog(pid: String) -> void:
 	var name_text := Progression.display_name_of(Progression.pelotitas_data[pid])
-	var box := _open_dialog("¿Borrar a %s?" % name_text)
+	var box := _open_dialog(tr("¿Borrar a %s?") % name_text)
 	var warn := Ui.label("Se pierden su nivel, sus habilidades y su avance en el torneo. No se puede deshacer. Para confirmar, escribí su nombre.", 30, Ui.TEXT_DIM)
 	warn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	warn.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -410,8 +410,8 @@ func _fill_detail(data: Dictionary, kit: Dictionary) -> void:
 	var color: Color = GameRules.element_palette(el)[1] if el >= 0 else Color(0.8, 0.78, 1.0)
 	_detail.add_child(Ui.label(SkillCatalog.display_name(id), 42, Ui.TEXT, true))
 	var kind: String = {"shot": "Disparo (botón 1)", "usable": "Activable (botón 2 o 3)", "passive": "Pasiva"}.get(t, "")
-	var rank_txt := "" if rank == 0 else (" · Nivel %d de %d" % [rank, max_rank] if max_rank > 1 else " · Aprendida")
-	_detail.add_child(Ui.label(kind + rank_txt, 26, color))
+	var rank_txt := "" if rank == 0 else (tr(" · Nivel %d de %d") % [rank, max_rank] if max_rank > 1 else tr(" · Aprendida"))
+	_detail.add_child(Ui.label(tr(kind) + rank_txt, 26, color))
 	var desc := Ui.label(str(info.get("desc", "")), 28, Ui.TEXT)
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_detail.add_child(desc)
@@ -426,7 +426,7 @@ func _fill_detail(data: Dictionary, kit: Dictionary) -> void:
 	if rank < max_rank:
 		var reason := Progression.upgrade_block_reason(data, id)
 		var cost_el := Progression.skill_cost_element(data, id)
-		var label := ("Aprender" if rank == 0 else "Subir a nivel %d" % (rank + 1)) + " · 1 punto de %s" % GameRules.element_label(cost_el)
+		var label := (tr("Aprender") if rank == 0 else tr("Subir a nivel %d") % (rank + 1)) + tr(" · 1 punto de %s") % GameRules.element_label(cost_el)
 		if reason.is_empty():
 			_detail.add_child(Ui.button(label, _upgrade.bind(id), "PrimaryButton", 92, 30))
 		else:
@@ -445,7 +445,7 @@ func _fill_detail(data: Dictionary, kit: Dictionary) -> void:
 			"usable":
 				for slot in [1, 2]:
 					if kit.loadout[slot] != id:
-						row.add_child(_equip_btn("Poner en botón %d" % (slot + 1), id, slot))
+						row.add_child(_equip_btn(tr("Poner en botón %d") % (slot + 1), id, slot))
 			"passive":
 				row.add_child(_equip_btn("Quitar pasiva" if kit.passive == id else "Equipar pasiva", id, 3))
 

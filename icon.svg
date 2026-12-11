@@ -1,13 +1,47 @@
-<svg width="128" height="128" xmlns="http://www.w3.org/2000/svg">
+<svg width="512" height="512" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+  <!-- Ícono original de Pelotitas: dos pelotitas (fuego y agua) a punto de chocar. -->
   <defs>
-    <radialGradient id="ballGradient" cx="40%" cy="40%">
-      <stop offset="0%" style="stop-color:#5ba3ff;stop-opacity:1" />
-      <stop offset="70%" style="stop-color:#2563eb;stop-opacity:1" />
-      <stop offset="100%" style="stop-color:#1e40af;stop-opacity:1" />
+    <radialGradient id="bg" cx="50%" cy="38%" r="75%">
+      <stop offset="0%" stop-color="#2b3470"/>
+      <stop offset="100%" stop-color="#0f1230"/>
+    </radialGradient>
+    <radialGradient id="fire" cx="38%" cy="34%" r="70%">
+      <stop offset="0%" stop-color="#ffe27a"/>
+      <stop offset="45%" stop-color="#ff8a1f"/>
+      <stop offset="100%" stop-color="#c2290c"/>
+    </radialGradient>
+    <radialGradient id="water" cx="38%" cy="34%" r="70%">
+      <stop offset="0%" stop-color="#9fe6ff"/>
+      <stop offset="45%" stop-color="#2f8cff"/>
+      <stop offset="100%" stop-color="#1636a8"/>
     </radialGradient>
   </defs>
-  
-  <circle cx="64" cy="64" r="56" fill="url(#ballGradient)" />
-  
-  <ellipse cx="50" cy="45" rx="15" ry="12" fill="rgba(255,255,255,0.4)" />
+  <rect x="0" y="0" width="512" height="512" rx="112" fill="url(#bg)"/>
+  <!-- chispas del choque -->
+  <g stroke="#ffe9a8" stroke-width="14" stroke-linecap="round">
+    <line x1="256" y1="132" x2="256" y2="168"/>
+    <line x1="212" y1="148" x2="228" y2="178"/>
+    <line x1="300" y1="148" x2="284" y2="178"/>
+  </g>
+  <!-- sombras -->
+  <ellipse cx="160" cy="400" rx="104" ry="22" fill="#000" opacity="0.35"/>
+  <ellipse cx="356" cy="400" rx="104" ry="22" fill="#000" opacity="0.35"/>
+  <!-- pelotita de fuego -->
+  <circle cx="160" cy="292" r="108" fill="url(#fire)"/>
+  <ellipse cx="126" cy="246" rx="36" ry="24" fill="#fff" opacity="0.45"/>
+  <ellipse cx="160" cy="282" rx="20" ry="26" fill="#fff"/>
+  <ellipse cx="214" cy="282" rx="20" ry="26" fill="#fff"/>
+  <circle cx="168" cy="286" r="11" fill="#1a1030"/>
+  <circle cx="222" cy="286" r="11" fill="#1a1030"/>
+  <path d="M140 250 L178 262" stroke="#5a1406" stroke-width="10" stroke-linecap="round"/>
+  <path d="M234 250 L198 262" stroke="#5a1406" stroke-width="10" stroke-linecap="round"/>
+  <!-- pelotita de agua -->
+  <circle cx="356" cy="292" r="108" fill="url(#water)"/>
+  <ellipse cx="322" cy="246" rx="36" ry="24" fill="#fff" opacity="0.45"/>
+  <ellipse cx="300" cy="282" rx="20" ry="26" fill="#fff"/>
+  <ellipse cx="354" cy="282" rx="20" ry="26" fill="#fff"/>
+  <circle cx="292" cy="286" r="11" fill="#0d1440"/>
+  <circle cx="346" cy="286" r="11" fill="#0d1440"/>
+  <path d="M282 252 L316 262" stroke="#0d1d5e" stroke-width="10" stroke-linecap="round"/>
+  <path d="M374 252 L336 262" stroke="#0d1d5e" stroke-width="10" stroke-linecap="round"/>
 </svg>

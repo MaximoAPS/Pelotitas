@@ -104,7 +104,7 @@ static func match_config(index: int, data: Dictionary) -> Dictionary:
 	var r := rival(index)
 	var stats := rival_stats(index, int(data.get("level", 1)), is_complete(data))
 	return {
-		"bot_name": r.name,
+		"bot_name": TranslationServer.translate(r.name),
 		"bot_element": int(r.element),
 		"bot_skill": float(r.skill),
 		"bot_style": str(r.style),

@@ -5,6 +5,7 @@ const DueloPorVidaScript = preload("res://scripts/modes/duelo_por_vida.gd")
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	# Roster aparte: los tests no tocan la partida guardada de verdad.
 	Progression.roster_path = "user://test_roster.cfg"
 	Progression.pelotitas_data = {}
@@ -33,7 +34,28 @@ func _ready() -> void:
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 
+	# Pausa offline: el reloj de juego y las pelotitas se congelan; al reanudar siguen.
+	var failures := 0
+	var pause: PauseMenu = arena.get_node("PauseMenu")
+	p1.velocity = Vector2(300, 0)
+	await get_tree().physics_frame
+	pause.open()
+	var clock0 := Game.clock
+	var pos0 := p1.global_position
+	for i in 20:
+		await get_tree().physics_frame
+	if not get_tree().paused or Game.clock != clock0 or p1.global_position != pos0:
+		failures += 1
+		push_error("[DuelIntegration] FALLA: la pausa no congeló el duelo (%s %s %s %s %s)" % [get_tree().paused, Game.clock, clock0, p1.global_position, pos0])
+	pause.close()
+	for i in 5:
+		await get_tree().physics_frame
+	if get_tree().paused or Game.clock <= clock0:
+		failures += 1
+		push_error("[DuelIntegration] FALLA: el duelo no siguió al reanudar")
+	print("[DuelIntegration] Pausa: %s" % ("ok" if failures == 0 else "FALLA"))
+
 	dummy.take_damage(999, 1)
 	await get_tree().process_frame
 	await get_tree().process_frame
-	get_tree().quit()
+	get_tree().quit(1 if failures > 0 else 0)

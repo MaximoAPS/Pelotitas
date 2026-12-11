@@ -57,6 +57,42 @@ func go(scene_path: String) -> void:
 	_busy = false
 
 
+## Botón Atrás de Android (y Esc en PC) fuera del duelo: aprieta el "Volver" de la pantalla,
+## cierra el diálogo abierto del menú o, en el menú principal, sale del juego.
+## En el duelo lo maneja el menú de pausa.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		go_back()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel") and not _has_pause_menu():
+		get_viewport().set_input_as_handled()
+		go_back()
+
+
+func _has_pause_menu() -> bool:
+	var scene := get_tree().current_scene
+	return scene != null and scene.has_node("PauseMenu")
+
+
+func go_back() -> void:
+	var scene := get_tree().current_scene
+	if scene == null or _busy or _has_pause_menu():
+		return
+	if scene.has_method("handle_back") and scene.call("handle_back"):
+		return
+	# El último en el árbol es el del diálogo de más arriba.
+	var buttons := scene.find_children("*", "BaseButton", true, false)
+	buttons.reverse()
+	for b in buttons:
+		if b.has_meta("back") and (b as BaseButton).is_visible_in_tree():
+			(b as BaseButton).pressed.emit()
+			return
+	if scene.scene_file_path.ends_with("main_menu.tscn"):
+		get_tree().quit()
+
+
 func _on_node_added(node: Node) -> void:
 	# Los Control colgados de un CanvasLayer no heredan el tema de la ventana: se lo damos.
 	if node is Control and node.get_parent() is CanvasLayer and (node as Control).theme == null:
