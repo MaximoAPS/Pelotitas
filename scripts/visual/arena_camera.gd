@@ -11,6 +11,7 @@ var shake_enabled: bool = true
 
 func _ready() -> void:
 	add_to_group("arena_camera")
+	shake_enabled = UserPrefs.screen_shake
 	target_rect = GameRules.arena_rect()
 	position = target_rect.get_center()
 	zoom = Vector2.ONE * _wanted_zoom()

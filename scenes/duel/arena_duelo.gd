@@ -532,9 +532,23 @@ func _on_duel_ended(winner_id: int) -> void:
 	Game.controls_locked = true
 	Sfx.music("")
 	Sfx.play("win" if won else "lose", 0.9, 0.0)
-	var result: Dictionary = Progression.award_xp_for_match(Progression.selected_id, won, 1)
+	var before: Dictionary = Progression.selected_pelotita().duplicate(true)
+	var opp_level := int(Game.match_config.get("bot_level", 1))
+	var result: Dictionary = Progression.award_xp_for_match(Progression.selected_id, won, opp_level)
+	result["before_level"] = int(before.get("level", 1))
+	result["before_xp"] = int(before.get("experience", 0))
+	result["points"] = _points_gained(before.get("skill_points", {}), Progression.selected_pelotita().get("skill_points", {}))
 	print("[ArenaDuelo] XP: +%s" % result.get("xp_gained", 0))
-	results_screen.show_results(winner_id, _local_results_id())
+	results_screen.show_results(winner_id, _local_results_id(), result)
+
+
+func _points_gained(before: Dictionary, after: Dictionary) -> Dictionary:
+	var out := {}
+	for el in after:
+		var diff := int(after[el]) - int(before.get(el, 0))
+		if diff > 0:
+			out[int(el)] = diff
+	return out
 
 
 ## RPC: Spawn de proyectil replicado en red

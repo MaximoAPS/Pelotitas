@@ -1,79 +1,408 @@
 extends Control
-## Menú principal: opciones para crear/unirse a partida o prueba local
+## Menú principal: título animado, pelotitas rebotando de fondo, tu pelotita activa,
+## y accesos a jugar, duelo por WiFi (LAN), colección y ajustes. Todo armado en código.
 
-@onready var host_dialog = $HostDialog
-@onready var label_host_ip = $HostDialog/VBoxContainer/LabelIP
-@onready var label_host_port = $HostDialog/VBoxContainer/LabelPort
-@onready var label_waiting = $HostDialog/VBoxContainer/LabelWaiting
-@onready var btn_start_duel = $HostDialog/VBoxContainer/BtnStartDuel
-@onready var label_lan_status = $VBoxContainer/LabelLanStatus
-
+var label_lan_status: Label
 var waiting_for_players: bool = false
-var _join_panel: Control
+
+var _menu: VBoxContainer
+var _overlay: Control
+var _host_ip_label: Label
+var _host_waiting_label: Label
+var _btn_start_duel: Button
 var _join_ip_label: Label
 var _ip_buffer: String = ""
+var _name_edit: LineEdit
+var _portrait: BallPortrait
 
 
 func _ready() -> void:
-	print("[MainMenu] Inicializando menú principal...")
+	Game.change_state(Game.GameState.MAIN_MENU)
 	Net.peer_connected.connect(_on_peer_connected)
 	Net.connection_succeeded.connect(_on_connection_succeeded)
 	Net.connection_failed.connect(_on_connection_failed)
-	btn_start_duel.disabled = true
-	_build_join_panel()
-	_connect_menu_buttons()
-	print("[MainMenu] Menú listo - esperando input del usuario")
+	_build()
+	Sfx.music("menu")
+	if not UserPrefs.named:
+		_show_name_prompt(true)
 
 
-func _connect_menu_buttons() -> void:
-	var btn_host = $VBoxContainer/BtnHostGame
-	var btn_join = $VBoxContainer/BtnJoinGame
-	var btn_local = $VBoxContainer/BtnLocalTest
-	var btn_exit = $VBoxContainer/BtnExit
-	var btn_pelotitas = $VBoxContainer/BtnPelotitas
-	var btn_abilities = $VBoxContainer/BtnHabilidades
-	if not btn_host.pressed.is_connected(_on_host_game_pressed):
-		btn_host.pressed.connect(_on_host_game_pressed)
-	if not btn_join.pressed.is_connected(_on_join_game_pressed):
-		btn_join.pressed.connect(_on_join_game_pressed)
-	if not btn_local.pressed.is_connected(_on_local_test_pressed):
-		btn_local.pressed.connect(_on_local_test_pressed)
-	if not btn_exit.pressed.is_connected(_on_exit_pressed):
-		btn_exit.pressed.connect(_on_exit_pressed)
-	if btn_pelotitas and not btn_pelotitas.pressed.is_connected(_on_pelotitas_pressed):
-		btn_pelotitas.pressed.connect(_on_pelotitas_pressed)
-	if btn_abilities and not btn_abilities.pressed.is_connected(_on_habilidades_pressed):
-		btn_abilities.pressed.connect(_on_habilidades_pressed)
+# --- Construcción -------------------------------------------------------------
+
+func _build() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(MenuBackdrop.new())
+
+	var shade := ColorRect.new()
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	shade.color = Color(Ui.INK, 0.35)
+	add_child(shade)
+
+	# Título y subtítulo (izquierda arriba).
+	var title_box := VBoxContainer.new()
+	title_box.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	title_box.position = Vector2(70, 70)
+	title_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	title_box.add_theme_constant_override("separation", 0)
+	add_child(title_box)
+	title_box.add_child(TitleLogo.new())
+	var sub := Ui.label("Duelos elementales de bolsillo", 40, Ui.TEXT_DIM)
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title_box.add_child(sub)
+
+	# Tarjeta de tu pelotita (izquierda abajo).
+	add_child(_build_profile_card())
+
+	# Botones (derecha).
+	var col := MarginContainer.new()
+	col.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
+	col.offset_left = -640
+	col.offset_right = -80
+	col.offset_top = 70
+	col.offset_bottom = -60
+	add_child(col)
+	_menu = VBoxContainer.new()
+	_menu.alignment = BoxContainer.ALIGNMENT_CENTER
+	_menu.add_theme_constant_override("separation", 18)
+	col.add_child(_menu)
+	_menu.add_child(Ui.button("JUGAR", _on_play_pressed, "PrimaryButton", 150, 64))
+	_menu.add_child(Ui.button("Duelo con amigos (WiFi)", _on_friends_pressed, "", 104, 36))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 18)
+	_menu.add_child(row)
+	var b_pel := Ui.button("Pelotitas", _on_pelotitas_pressed, "", 96, 32)
+	b_pel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(b_pel)
+	var b_hab := Ui.button("Habilidades", _on_habilidades_pressed, "", 96, 32)
+	b_hab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(b_hab)
+	var row2 := HBoxContainer.new()
+	row2.add_theme_constant_override("separation", 18)
+	_menu.add_child(row2)
+	var b_set := Ui.button("Ajustes", _show_settings, "GhostButton", 84, 30)
+	b_set.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row2.add_child(b_set)
+	if not OS.has_feature("web") and not OS.has_feature("ios"):
+		var b_exit := Ui.button("Salir", _on_exit_pressed, "GhostButton", 84, 30)
+		b_exit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b_exit.set_meta("back", true)
+		row2.add_child(b_exit)
+	label_lan_status = Ui.label("", 26, Ui.TEXT_DIM)
+	label_lan_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label_lan_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_menu.add_child(label_lan_status)
+	for i in _menu.get_child_count():
+		Ui.pop_in(_menu.get_child(i), 0.05 * i)
+
+	var ver := Ui.label("v%s" % ProjectSettings.get_setting("application/config/version", "1.0"), 22, Color(Ui.TEXT_DIM, 0.6))
+	ver.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	ver.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	ver.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	ver.offset_left = -30
+	ver.offset_right = -30
+	ver.offset_top = -20
+	ver.offset_bottom = -20
+	add_child(ver)
+
+
+func _build_profile_card() -> Control:
+	var data: Dictionary = Progression.selected_pelotita()
+	var el := Progression.selected_element()
+	var card := PanelContainer.new()
+	card.theme_type_variation = "CardPanel"
+	card.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	card.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	card.offset_left = 70
+	card.offset_right = 770
+	card.offset_top = -60
+	card.offset_bottom = -60
+	card.custom_minimum_size = Vector2(700, 0)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 22)
+	card.add_child(row)
+	_portrait = BallPortrait.new().setup(el, 70.0)
+	row.add_child(_portrait)
+	var info := VBoxContainer.new()
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info.alignment = BoxContainer.ALIGNMENT_CENTER
+	info.add_theme_constant_override("separation", 8)
+	row.add_child(info)
+	var name_row := HBoxContainer.new()
+	info.add_child(name_row)
+	var name_label := Ui.label(UserPrefs.nickname, 44, Ui.TEXT, true)
+	name_label.name = "NameLabel"
+	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_label.clip_text = true
+	name_row.add_child(name_label)
+	var edit := Ui.button("Cambiar", _show_name_prompt.bind(false), "ChipButton", 58, 24)
+	name_row.add_child(edit)
+	var level: int = int(data.get("level", 1))
+	var sub := Ui.label("Nivel %d · %s" % [level, GameRules.element_label(el)], 30, GameRules.element_palette(el)[1])
+	info.add_child(sub)
+	var bar := ProgressBar.new()
+	bar.custom_minimum_size = Vector2(0, 30)
+	bar.show_percentage = false
+	var need := Progression.xp_required_for_level(level + 1)
+	bar.max_value = maxi(1, need)
+	bar.value = int(data.get("experience", 0))
+	info.add_child(bar)
+	var xp := Ui.label("%d / %d XP" % [int(bar.value), need], 22, Ui.TEXT_DIM)
+	if level >= GameRules.LEVEL_CAP_TIER_1:
+		xp.text = "Nivel máximo"
+		bar.value = bar.max_value
+	info.add_child(xp)
+	Ui.pop_in(card, 0.2)
+	return card
+
+
+# --- Overlays -----------------------------------------------------------------
+
+func _open_overlay(content: Control, closable: bool = true) -> void:
+	_close_overlay()
+	_overlay = Ui.veil()
+	add_child(_overlay)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_overlay.add_child(center)
+	center.add_child(content)
+	Ui.pop_in(content)
+	if closable:
+		_overlay.gui_input.connect(func(e: InputEvent) -> void:
+			if e is InputEventScreenTouch and e.pressed:
+				_close_overlay())
+
+
+func _close_overlay() -> void:
+	if _overlay and is_instance_valid(_overlay):
+		_overlay.queue_free()
+	_overlay = null
+
+
+func _dialog(title: String, width: float = 900.0) -> Array:
+	var p := Ui.panel(Vector2(width, 0))
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 20)
+	p.add_child(box)
+	var t := Ui.label(title, 54, Ui.TEXT, true)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(t)
+	return [p, box]
+
+
+func _show_name_prompt(first_time: bool) -> void:
+	var d := _dialog("¡Hola!" if first_time else "Tu nombre")
+	var box: VBoxContainer = d[1]
+	var msg := Ui.label("¿Cómo te llamamos en la arena?", 32, Ui.TEXT_DIM)
+	msg.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(msg)
+	_name_edit = LineEdit.new()
+	_name_edit.max_length = 14
+	_name_edit.text = UserPrefs.nickname if UserPrefs.named else ""
+	_name_edit.placeholder_text = UserPrefs.nickname
+	_name_edit.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_name_edit.custom_minimum_size = Vector2(0, 90)
+	_name_edit.text_submitted.connect(func(_t: String) -> void: _save_name())
+	box.add_child(_name_edit)
+	box.add_child(Ui.button("¡Listo!", _save_name, "PrimaryButton", 100, 40))
+	_open_overlay(d[0], not first_time)
+
+
+func _save_name() -> void:
+	var raw := _name_edit.text if _name_edit and not _name_edit.text.strip_edges().is_empty() else UserPrefs.nickname
+	UserPrefs.set_nickname(raw)
+	var nl := find_child("NameLabel", true, false) as Label
+	if nl:
+		nl.text = UserPrefs.nickname
+	_close_overlay()
+
+
+func _show_settings() -> void:
+	var d := _dialog("Ajustes", 980)
+	var box: VBoxContainer = d[1]
+	box.add_child(_slider_row("Efectos", UserPrefs.sfx_volume, func(v: float) -> void:
+		UserPrefs.sfx_volume = v
+		UserPrefs.apply()
+		Sfx.play("click", 0.8, 0.0)))
+	box.add_child(_slider_row("Música", UserPrefs.music_volume, func(v: float) -> void:
+		UserPrefs.music_volume = v
+		UserPrefs.apply()))
+	box.add_child(_toggle_row("Temblor de cámara", UserPrefs.screen_shake, func(on: bool) -> void:
+		UserPrefs.screen_shake = on))
+	box.add_child(_toggle_row("Vibración", UserPrefs.vibration, func(on: bool) -> void:
+		UserPrefs.vibration = on
+		Sfx.buzz(40)))
+	var close := Ui.button("Listo", _close_overlay, "PrimaryButton", 96, 36)
+	box.add_child(close)
+	_open_overlay(d[0])
+	_overlay.tree_exiting.connect(UserPrefs.save_prefs)
+
+
+func _slider_row(text: String, value: float, on_change: Callable) -> Control:
+	var row := HBoxContainer.new()
+	var l := Ui.label(text, 34)
+	l.custom_minimum_size = Vector2(330, 0)
+	row.add_child(l)
+	var s := HSlider.new()
+	s.min_value = 0.0
+	s.max_value = 1.0
+	s.step = 0.05
+	s.value = value
+	s.custom_minimum_size = Vector2(0, 64)
+	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	s.value_changed.connect(on_change)
+	row.add_child(s)
+	return row
+
+
+func _toggle_row(text: String, on: bool, on_change: Callable) -> Control:
+	var row := HBoxContainer.new()
+	var l := Ui.label(text, 34)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(l)
+	var b := Ui.button("Sí" if on else "No", Callable(), "PrimaryButton" if on else "", 72, 30)
+	b.custom_minimum_size.x = 170
+	b.toggle_mode = true
+	b.button_pressed = on
+	b.toggled.connect(func(v: bool) -> void:
+		b.text = "Sí" if v else "No"
+		b.theme_type_variation = "PrimaryButton" if v else ""
+		on_change.call(v))
+	row.add_child(b)
+	return row
+
+
+# --- Jugar --------------------------------------------------------------------
+
+func _on_play_pressed() -> void:
+	_start_test_duel()
+
+
+## Duelo local contra la IA.
+func _start_test_duel() -> void:
+	var mode = ModeRegistry.create_mode("duelo_por_vida")
+	if mode == null:
+		mode = DueloPorVida.new()
+	Game.start_duel(mode)
+	Ui.go("res://scenes/duel/arena_duelo.tscn")
+
+
+func _on_local_test_pressed() -> void:
+	_start_test_duel()
+
+
+func _on_pelotitas_pressed() -> void:
+	CollectionScreen.start_tab = 0
+	Ui.go("res://scenes/menus/collection_screen.tscn")
+
+
+func _on_habilidades_pressed() -> void:
+	CollectionScreen.start_tab = 1
+	Ui.go("res://scenes/menus/collection_screen.tscn")
+
+
+func _on_exit_pressed() -> void:
+	get_tree().quit()
+
+
+# --- Duelo por WiFi (LAN) -----------------------------------------------------
+
+func _on_friends_pressed() -> void:
+	var d := _dialog("Duelo con amigos", 900)
+	var box: VBoxContainer = d[1]
+	var msg := Ui.label("Los dos teléfonos en la misma red WiFi. Uno crea la partida y el otro se une con la IP que aparece.", 30, Ui.TEXT_DIM)
+	msg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	msg.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(msg)
+	box.add_child(Ui.button("Crear partida", _on_host_game_pressed, "PrimaryButton", 100, 38))
+	box.add_child(Ui.button("Unirme a una partida", _on_join_game_pressed, "", 100, 38))
+	var back := Ui.button("Volver", _close_overlay, "GhostButton", 80, 30)
+	back.set_meta("back", true)
+	box.add_child(back)
+	_open_overlay(d[0])
 
 
 func _on_host_game_pressed() -> void:
-	print("[MainMenu] Creando servidor...")
-	
 	var error = Net.create_server()
 	if error != OK:
+		_close_overlay()
 		label_lan_status.text = Net.last_error_text
 		return
+	var d := _dialog("Partida creada", 900)
+	var box: VBoxContainer = d[1]
+	var hint := Ui.label("Tu amigo tiene que escribir esta IP:", 30, Ui.TEXT_DIM)
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(hint)
 	var ips := Net.get_lan_ips()
+	_host_ip_label = Ui.label("", 64, Ui.PRIMARY, true)
+	_host_ip_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	if ips.is_empty():
-		label_host_ip.text = "IP Local: %s (¿WiFi apagado?)" % Net.server_ip
+		_host_ip_label.text = "%s" % Net.server_ip
+		hint.text = "No encuentro la red WiFi. ¿Está prendido el WiFi?"
 	else:
-		label_host_ip.text = "IP LAN:\n%s" % "\n".join(ips)
-	label_host_port.text = "Puerto: %d" % GameRules.DEFAULT_LAN_PORT
-	label_waiting.text = "Esperando jugadores... (0/1)"
-	btn_start_duel.disabled = true
+		_host_ip_label.text = "\n".join(ips)
+	box.add_child(_host_ip_label)
+	_host_waiting_label = Ui.label("Esperando a tu rival...", 32)
+	_host_waiting_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(_host_waiting_label)
+	_btn_start_duel = Ui.button("¡A pelear!", _on_start_duel_pressed, "PrimaryButton", 100, 40)
+	_btn_start_duel.disabled = true
+	box.add_child(_btn_start_duel)
+	var cancel := Ui.button("Cancelar", _on_host_cancel, "GhostButton", 80, 30)
+	cancel.set_meta("back", true)
+	box.add_child(cancel)
 	waiting_for_players = true
-	label_lan_status.text = "Hosteando en puerto %d. Pasá la IP al otro celular." % GameRules.DEFAULT_LAN_PORT
-	host_dialog.popup_centered()
+	label_lan_status.text = "Partida abierta en el puerto %d." % GameRules.DEFAULT_LAN_PORT
+	_open_overlay(d[0], false)
+
+
+func _on_host_cancel() -> void:
+	waiting_for_players = false
+	Net.disconnect_peer()
+	label_lan_status.text = ""
+	_close_overlay()
 
 
 func _on_join_game_pressed() -> void:
-	print("[MainMenu] Mostrando panel de conexión...")
+	var d := _dialog("Unirse", 1000)
+	var box: VBoxContainer = d[1]
+	_join_ip_label = Ui.label("", 60, Ui.PRIMARY, true)
+	_join_ip_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_join_ip_label.custom_minimum_size = Vector2(0, 80)
+	box.add_child(_join_ip_label)
 	_refresh_join_ip_label()
-	_join_panel.visible = true
+	var shortcuts := HBoxContainer.new()
+	box.add_child(shortcuts)
+	shortcuts.add_child(_key("192.168.", _append_join_ip.bind("192.168."), 70))
+	shortcuts.add_child(_key("10.", _append_join_ip.bind("10."), 70))
+	shortcuts.add_child(_key("Borrar", _backspace_join_ip, 70))
+	var keys := ["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0"]
+	var grid := GridContainer.new()
+	grid.columns = 6
+	grid.add_theme_constant_override("h_separation", 14)
+	grid.add_theme_constant_override("v_separation", 14)
+	box.add_child(grid)
+	for k in keys:
+		grid.add_child(_key(k, _append_join_ip.bind(k), 84))
+	var actions := HBoxContainer.new()
+	box.add_child(actions)
+	var cancel := _key("Cancelar", _on_join_cancel_pressed, 90, "GhostButton")
+	cancel.set_meta("back", true)
+	actions.add_child(cancel)
+	actions.add_child(_key("Unirse", _on_join_dialog_confirmed, 90, "PrimaryButton"))
+	_open_overlay(d[0], false)
+
+
+func _key(text: String, callback: Callable, h: float, variant: String = "ChipButton") -> Button:
+	var b := Ui.button(text, callback, variant, h, 34)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return b
 
 
 func _on_join_cancel_pressed() -> void:
-	_join_panel.visible = false
+	_close_overlay()
 
 
 func _append_join_ip(chunk: String) -> void:
@@ -91,7 +420,7 @@ func _backspace_join_ip() -> void:
 
 
 func _refresh_join_ip_label() -> void:
-	if _join_ip_label == null:
+	if _join_ip_label == null or not is_instance_valid(_join_ip_label):
 		return
 	_join_ip_label.text = _ip_buffer if not _ip_buffer.is_empty() else "192.168.x.x"
 
@@ -99,154 +428,44 @@ func _refresh_join_ip_label() -> void:
 func _on_join_dialog_confirmed() -> void:
 	var ip = Net.sanitize_address(_ip_buffer)
 	var port = GameRules.DEFAULT_LAN_PORT
-	
 	if ip.is_empty():
-		label_lan_status.text = "Ingresá la IP LAN que muestra el host."
 		_join_ip_label.text = "Falta la IP"
 		return
 	if not Net.is_probable_ipv4(ip):
-		label_lan_status.text = "IP inválida: %s (ejemplo 192.168.0.10)" % ip
 		_join_ip_label.text = "IP inválida"
 		return
-	if port <= 0:
-		port = GameRules.DEFAULT_LAN_PORT
-	
-	label_lan_status.text = "Conectando a %s:%d..." % [ip, port]
-	print("[MainMenu] Conectando a %s:%d..." % [ip, port])
+	label_lan_status.text = "Conectando a %s..." % ip
 	var error = Net.join_server(ip, port)
 	if error != OK:
 		label_lan_status.text = Net.last_error_text
-		print("[MainMenu] Error al conectar: %s" % Net.last_error_text)
 	else:
-		_join_panel.visible = false
-
-
-func _on_local_test_pressed() -> void:
-	print("[MainMenu] Iniciando prueba local...")
-	_start_test_duel()
-
-
-func _on_exit_pressed() -> void:
-	print("[MainMenu] Botón Exit presionado - cerrando juego...")
-	get_tree().quit()
-
-
-func _on_pelotitas_pressed() -> void:
-	CollectionScreen.start_tab = 0
-	get_tree().change_scene_to_file("res://scenes/menus/collection_screen.tscn")
-
-
-func _on_habilidades_pressed() -> void:
-	CollectionScreen.start_tab = 1
-	get_tree().change_scene_to_file("res://scenes/menus/collection_screen.tscn")
+		_close_overlay()
 
 
 func _on_start_duel_pressed() -> void:
-	print("[MainMenu] Iniciando duelo multiplayer...")
 	waiting_for_players = false
-	host_dialog.hide()
+	_close_overlay()
 	Game.rpc_load_arena.rpc()
 
 
-func _on_peer_connected(peer_id: int) -> void:
+func _on_peer_connected(_peer_id: int) -> void:
 	if waiting_for_players and Net.is_server:
-		var connected_count = Net.connected_peers.size() - 1  # -1 porque el servidor se cuenta
-		label_waiting.text = "Esperando jugadores... (%d/2)" % connected_count
-		
-		# Habilitar botón de iniciar cuando haya al menos 1 cliente
+		var connected_count = Net.connected_peers.size() - 1
+		if _host_waiting_label and is_instance_valid(_host_waiting_label):
+			_host_waiting_label.text = "¡Tu rival llegó!" if connected_count >= 1 else "Esperando a tu rival..."
+		if _btn_start_duel and is_instance_valid(_btn_start_duel):
+			_btn_start_duel.disabled = connected_count < 1
 		if connected_count >= 1:
-			btn_start_duel.disabled = false
+			Sfx.play("ready", 0.8, 0.0)
 
 
 func _on_connection_succeeded() -> void:
-	print("[MainMenu] Conexión exitosa, esperando al host...")
-	if _join_panel:
-		_join_panel.visible = false
-	label_lan_status.text = "Conectado. Esperá a que el host inicie el duelo."
+	_close_overlay()
+	label_lan_status.text = "Conectado. Esperá a que tu amigo empiece el duelo."
 
 
 func _on_connection_failed() -> void:
-	print("[MainMenu] Conexión fallida")
 	if Net.last_error_text.is_empty():
-		label_lan_status.text = "No se pudo conectar. Misma WiFi, IP y puerto 7777."
+		label_lan_status.text = "No se pudo conectar. Revisá que estén en la misma WiFi y la IP."
 	else:
 		label_lan_status.text = Net.last_error_text
-
-
-## Helper: inicia duelo
-func _start_test_duel() -> void:
-	print("[MainMenu] Iniciando duelo de prueba...")
-	var mode = ModeRegistry.create_mode("duelo_por_vida")
-	if mode == null:
-		mode = DueloPorVida.new()
-	Game.start_duel(mode)
-	
-	var error = get_tree().change_scene_to_file("res://scenes/duel/arena_duelo.tscn")
-	if error != OK:
-		push_error("[MainMenu] Error al cambiar escena: %d" % error)
-	else:
-		print("[MainMenu] Cambiando a escena de duelo...")
-
-
-func _build_join_panel() -> void:
-	_join_panel = ColorRect.new()
-	_join_panel.name = "JoinPanel"
-	_join_panel.visible = false
-	_join_panel.color = Color(0.08, 0.1, 0.13, 0.96)
-	_join_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_join_panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	add_child(_join_panel)
-
-	var root := VBoxContainer.new()
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.offset_left = 48
-	root.offset_top = 24
-	root.offset_right = -48
-	root.offset_bottom = -24
-	root.add_theme_constant_override("separation", 12)
-	_join_panel.add_child(root)
-
-	var title := Label.new()
-	title.text = "Unirse — escribí la IP del host"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 32)
-	root.add_child(title)
-
-	_join_ip_label = Label.new()
-	_join_ip_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_join_ip_label.add_theme_font_size_override("font_size", 48)
-	_join_ip_label.custom_minimum_size = Vector2(0, 72)
-	root.add_child(_join_ip_label)
-	_refresh_join_ip_label()
-
-	var shortcuts := HBoxContainer.new()
-	shortcuts.add_theme_constant_override("separation", 12)
-	root.add_child(shortcuts)
-	shortcuts.add_child(_make_key_button("192.168.", _append_join_ip.bind("192.168."), Vector2(0, 64)))
-	shortcuts.add_child(_make_key_button("10.", _append_join_ip.bind("10."), Vector2(0, 64)))
-	shortcuts.add_child(_make_key_button("Borrar", _backspace_join_ip, Vector2(0, 64)))
-
-	var keys := ["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0"]
-	var row: HBoxContainer = null
-	for i in keys.size():
-		if i % 3 == 0:
-			row = HBoxContainer.new()
-			row.add_theme_constant_override("separation", 12)
-			root.add_child(row)
-		row.add_child(_make_key_button(keys[i], _append_join_ip.bind(keys[i]), Vector2(0, 72)))
-
-	var actions := HBoxContainer.new()
-	actions.add_theme_constant_override("separation", 16)
-	root.add_child(actions)
-	actions.add_child(_make_key_button("Cancelar", _on_join_cancel_pressed, Vector2(0, 80)))
-	actions.add_child(_make_key_button("Unirse", _on_join_dialog_confirmed, Vector2(0, 80)))
-
-
-func _make_key_button(text: String, callback: Callable, min_size: Vector2) -> Button:
-	var btn := Button.new()
-	btn.text = text
-	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	btn.custom_minimum_size = min_size
-	btn.add_theme_font_size_override("font_size", 28)
-	btn.pressed.connect(callback)
-	return btn

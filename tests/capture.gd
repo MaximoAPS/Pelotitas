@@ -16,6 +16,12 @@ func _ready() -> void:
 		var p1 = inst.get_node("Players/Player1")
 		p1.set_meta("is_dummy", true)
 		p1.brain = BotBrain.new(0.8, "brawler")
+	for a in args.slice(3):
+		if a.begins_with("call:"):
+			# call:metodo  → llama un método de la escena (p. ej. abrir un diálogo) antes de capturar.
+			for i in 20:
+				await get_tree().process_frame
+			inst.call(a.substr(5))
 	for i in frames:
 		await get_tree().process_frame
 	var img := get_viewport().get_texture().get_image()

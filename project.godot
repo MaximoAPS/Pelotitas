@@ -11,10 +11,13 @@ config_version=5
 [application]
 
 config/name="Pelotitas"
-config/description="Juego de batallas de pelotitas elementales online 2D top-down"
+config/description="Duelos elementales de pelotitas en 2D para el teléfono"
+config/version="1.0.0"
 run/main_scene="res://scenes/boot/boot.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
+boot_splash/bg_color=Color(0.07, 0.08, 0.16, 1)
+boot_splash/show_image=false
 
 [autoload]
 
@@ -26,6 +29,7 @@ TouchInput="*res://scripts/core/touch_input.gd"
 UserPrefs="*res://scripts/core/user_prefs.gd"
 ModeRegistry="*res://scripts/modes/mode_registry.gd"
 Sfx="*res://scripts/core/sfx.gd"
+Ui="*res://scripts/ui/ui.gd"
 
 [display]
 

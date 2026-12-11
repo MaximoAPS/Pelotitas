@@ -82,5 +82,5 @@ func set_volumes(sfx: float, mus: float) -> void:
 
 ## Vibración corta en el teléfono (si el jugador la tiene activada).
 func buzz(ms: int = 30) -> void:
-	if OS.has_feature("mobile"):
+	if OS.has_feature("mobile") and UserPrefs.vibration:
 		Input.vibrate_handheld(ms)

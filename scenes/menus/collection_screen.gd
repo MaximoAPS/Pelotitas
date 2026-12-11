@@ -16,11 +16,11 @@ func _ready() -> void:
 func _build() -> void:
 	for child in get_children():
 		child.queue_free()
-	var bg := ColorRect.new()
-	bg.color = Color(0.12, 0.16, 0.2, 1)
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var bg := MenuBackdrop.new()
+	bg.ball_count = 3
 	add_child(bg)
+	add_child(Ui.veil(0.55))
+	get_child(get_child_count() - 1).mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	var root := VBoxContainer.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -155,7 +155,7 @@ func _fill_abilities() -> void:
 
 
 func _go_menu() -> void:
-	get_tree().change_scene_to_file("res://scenes/menus/main_menu.tscn")
+	Ui.go("res://scenes/menus/main_menu.tscn")
 
 
 func _btn(text: String, callback: Callable, min_size: Vector2) -> Button:
