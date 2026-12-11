@@ -20,8 +20,8 @@ func _ready() -> void:
 	_button.name = "PauseButton"
 	_button.text = "II"
 	_button.theme_type_variation = "GhostButton"
-	_button.add_theme_font_size_override("font_size", 34)
-	_button.custom_minimum_size = Vector2(92, 76)
+	_button.add_theme_font_size_override("font_size", 28)
+	_button.custom_minimum_size = Vector2(80, 58)
 	_button.pressed.connect(open)
 	add_child(_button)
 	get_viewport().size_changed.connect(_layout)
@@ -30,8 +30,9 @@ func _ready() -> void:
 
 func _layout() -> void:
 	var s := get_viewport().get_visible_rect().size
-	_button.position = Vector2(s.x * 0.5 - 46, 22)
-	_button.size = Vector2(92, 76)
+	# Debajo de la placa del reloj, que ocupa el centro de arriba.
+	_button.position = Vector2(s.x * 0.5 - 40, 128)
+	_button.size = Vector2(80, 58)
 
 
 ## Se desactiva al terminar el duelo para no tapar la pantalla de resultados.

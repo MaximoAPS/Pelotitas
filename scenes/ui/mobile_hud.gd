@@ -153,83 +153,194 @@ func release_touches() -> void:
 
 # ---------------------------------------------------------------- dibujo
 
+const PORTRAIT_R := 50.0
+const BAR_Y := 64.0
+
+var _sb_cache := {}
+
+
+func _sb(key: String, col: Color, radius: int, border: int = 0, border_col: Color = Color.TRANSPARENT) -> StyleBoxFlat:
+	var sb: StyleBoxFlat = _sb_cache.get(key)
+	if sb == null:
+		sb = StyleBoxFlat.new()
+		sb.anti_aliasing = true
+		_sb_cache[key] = sb
+	sb.bg_color = col
+	sb.set_corner_radius_all(radius)
+	sb.set_border_width_all(border)
+	sb.border_color = border_col
+	return sb
+
+
+func _box(key: String, rect: Rect2, col: Color, radius: int, border: int = 0, border_col: Color = Color.TRANSPARENT) -> void:
+	if rect.size.x < 1.0 or rect.size.y < 1.0:
+		return
+	_sb(key, col, mini(radius, int(minf(rect.size.x, rect.size.y) * 0.5)), border, border_col).draw(_overlay.get_canvas_item(), rect)
+
+
+func _text(font: Font, pos: Vector2, txt: String, fs: int, col: Color, outline: int = 0, outline_col: Color = Color(0, 0, 0, 0.8)) -> void:
+	if outline > 0:
+		_overlay.draw_string_outline(font, pos, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, outline, outline_col)
+	_overlay.draw_string(font, pos, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
+
+
 func _draw_overlay() -> void:
 	var s := _screen()
-	var font := ThemeDB.fallback_font
-	_draw_bar(0, Vector2(40, 34), false, font)
-	_draw_bar(1, Vector2(s.x - 40 - BAR_W, 34), true, font)
-	_draw_timer(s, font)
+	_draw_bar(0, false)
+	_draw_bar(1, true)
+	_draw_timer(s)
 	_draw_stick(s)
 	if _banner_t > 0.0 and not _banner.is_empty():
-		var k := _banner_t / _banner_max
-		var pop := 1.0 + 0.35 * pow(maxf(0.0, k - 0.75) / 0.25, 2.0)
-		var fs := 120 if _banner.length() <= 4 else 72
-		var w := font.get_string_size(_banner, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		_overlay.draw_set_transform(s * Vector2(0.5, 0.4), 0.0, Vector2.ONE * pop)
-		var a := clampf(k * 3.0, 0.0, 1.0)
-		_overlay.draw_string_outline(font, Vector2(-w * 0.5, fs * 0.35), _banner, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 18, Color(0.05, 0.03, 0.1, a))
-		_overlay.draw_string(font, Vector2(-w * 0.5, fs * 0.35), _banner, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(_banner_color, a))
-		_overlay.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		_draw_banner(s)
 
 
-func _draw_bar(side: int, pos: Vector2, mirrored: bool, font: Font) -> void:
+func _draw_banner(s: Vector2) -> void:
+	var font: Font = Ui.FONT_TITLE
+	var k := _banner_t / _banner_max
+	var pop := 1.0 + 0.45 * pow(maxf(0.0, k - 0.72) / 0.28, 2.0)
+	var a := clampf(k * 3.0, 0.0, 1.0)
+	var fs := 150 if _banner.length() <= 4 else 78
+	var w := font.get_string_size(_banner, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var c := s * Vector2(0.5, 0.4)
+	# Franja detrás del texto, que se abre de golpe.
+	var open := clampf((1.0 - k) * 8.0, 0.0, 1.0) if k > 0.5 else 1.0
+	var band_h := fs * 1.05
+	var band_w := s.x * open
+	_overlay.draw_rect(Rect2(c.x - band_w * 0.5, c.y - band_h * 0.5, band_w, band_h), Color(0.03, 0.02, 0.08, 0.55 * a))
+	_overlay.draw_rect(Rect2(c.x - band_w * 0.5, c.y - band_h * 0.5, band_w, 4), Color(_banner_color, 0.7 * a))
+	_overlay.draw_rect(Rect2(c.x - band_w * 0.5, c.y + band_h * 0.5 - 4, band_w, 4), Color(_banner_color, 0.7 * a))
+	_overlay.draw_set_transform(c, 0.0, Vector2.ONE * pop)
+	var base := Vector2(-w * 0.5, fs * 0.36)
+	_text(font, base + Vector2(0, 8), _banner, fs, Color(0, 0, 0, 0.45 * a), 0)
+	_text(font, base, _banner, fs, Color(_banner_color, a), 16, Color(0.06, 0.03, 0.12, a))
+	_overlay.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+func _draw_portrait(c: Vector2, col: Color, side: int, mirrored: bool) -> void:
 	var o := _overlay
+	var r := PORTRAIT_R
+	var flash: float = _hit_flash[side]
+	var shake := Vector2(sin(flash * 40.0), 0) * 6.0 * flash
+	c += shake
+	o.draw_circle(c + Vector2(0, 6), r + 7, Color(0, 0, 0, 0.35))
+	o.draw_circle(c, r + 7, Color(0.06, 0.05, 0.12, 0.95))
+	o.draw_arc(c, r + 5, 0, TAU, 64, col.lightened(0.35), 4.0, true)
+	# Pelotita con degradé: capas concéntricas, más claras hacia la luz.
+	for i in 8:
+		var t := float(i) / 7.0
+		var rr := r * (1.0 - t * 0.55)
+		var off := Vector2(-0.22, -0.28) * r * t
+		o.draw_circle(c + off, rr, col.darkened(0.35).lerp(col.lightened(0.3), t))
+	o.draw_circle(c + Vector2(-0.3, -0.38) * r, r * 0.16, Color(1, 1, 1, 0.55))
+	if flash > 0.0:
+		o.draw_circle(c, r, Color(1, 1, 1, flash * 0.6))
+	# Cara: mira hacia el centro de la pantalla.
+	var look := Vector2(-1 if mirrored else 1, 0) * r * 0.08
+	var hurt := float(_hp[side]) <= 0.3
+	for ex: float in [-0.3, 0.3]:
+		var ep := c + Vector2(ex * r, -0.05 * r) + look
+		o.draw_circle(ep, r * 0.17, Color.WHITE)
+		o.draw_circle(ep + look * 0.9, r * 0.09, Color(0.08, 0.06, 0.12))
+		if hurt:
+			var inner := signf(-ex)
+			o.draw_line(ep + Vector2(-inner * r * 0.2, -r * 0.3), ep + Vector2(inner * r * 0.2, -r * 0.2), Color(0.08, 0.06, 0.12), 4.0, true)
+	var mouth_y := c.y + r * 0.35
+	if hurt:
+		o.draw_arc(Vector2(c.x, mouth_y + r * 0.12) + look, r * 0.16, PI * 1.15, PI * 1.85, 12, Color(0.08, 0.06, 0.12), 4.0, true)
+	else:
+		o.draw_arc(Vector2(c.x, mouth_y - r * 0.08) + look, r * 0.16, PI * 0.15, PI * 0.85, 12, Color(0.08, 0.06, 0.12), 4.0, true)
+
+
+func _draw_bar(side: int, mirrored: bool) -> void:
+	var s := _screen()
 	var col: Color = _colors[side]
-	var frame := Rect2(pos - Vector2(6, 6), Vector2(BAR_W + 12, BAR_H + 12))
-	o.draw_rect(frame, Color(0.05, 0.04, 0.1, 0.75))
-	o.draw_rect(Rect2(pos, Vector2(BAR_W, BAR_H)), Color(0.18, 0.15, 0.25))
+	var hp: float = _hp[side]
+	var pc := Vector2(40 + PORTRAIT_R + 8, BAR_Y + 14)
+	if mirrored:
+		pc.x = s.x - pc.x
+	var bar_x := pc.x + PORTRAIT_R + 18 if not mirrored else pc.x - PORTRAIT_R - 18 - BAR_W
+	var pos := Vector2(bar_x, BAR_Y)
+	var outer := Rect2(pos - Vector2(6, 6), Vector2(BAR_W + 12, BAR_H + 12))
+	_box("frame", outer, Color(0.05, 0.04, 0.11, 0.9), 14, 2, Color(1, 1, 1, 0.16))
+	_box("back", Rect2(pos, Vector2(BAR_W, BAR_H)), Color(0.16, 0.13, 0.24), 10)
 	var ghost_w := BAR_W * float(_hp_ghost[side])
-	var fill_w := BAR_W * float(_hp[side])
+	var fill_w := BAR_W * hp
 	var gx := pos.x + (BAR_W - ghost_w if mirrored else 0.0)
 	var fx := pos.x + (BAR_W - fill_w if mirrored else 0.0)
-	o.draw_rect(Rect2(Vector2(gx, pos.y), Vector2(ghost_w, BAR_H)), Color(1, 0.95, 0.85, 0.85))
-	var fill_col := col.lerp(Color(1, 0.25, 0.2), clampf(1.0 - float(_hp[side]) * 3.0, 0.0, 0.8))
-	o.draw_rect(Rect2(Vector2(fx, pos.y), Vector2(fill_w, BAR_H)), fill_col.lerp(Color.WHITE, float(_hit_flash[side]) * 0.6))
-	o.draw_rect(Rect2(Vector2(fx, pos.y), Vector2(fill_w, BAR_H * 0.35)), Color(1, 1, 1, 0.18))
-	o.draw_rect(Rect2(pos, Vector2(BAR_W, BAR_H)), Color(1, 1, 1, 0.35), false, 2.0)
+	_box("ghost", Rect2(Vector2(gx, pos.y), Vector2(ghost_w, BAR_H)), Color(1, 0.96, 0.86, 0.9), 10)
+	var low := hp <= 0.3
+	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.012) if low else 0.0
+	var fill_col := col.lerp(Color(1, 0.2, 0.18), clampf(1.0 - hp * 3.0, 0.0, 0.85))
+	fill_col = fill_col.lerp(Color.WHITE, maxf(float(_hit_flash[side]) * 0.7, pulse * 0.18))
+	var fill := Rect2(Vector2(fx, pos.y), Vector2(fill_w, BAR_H))
+	_box("fill", fill, fill_col.darkened(0.25), 10)
+	_box("fill_hi", Rect2(fill.position, Vector2(fill_w, BAR_H * 0.62)), fill_col, 10)
+	_box("gloss", Rect2(fill.position + Vector2(6, 4), Vector2(maxf(fill_w - 12, 0), BAR_H * 0.2)), Color(1, 1, 1, 0.32), 6)
+	# Marcas cada 10 %: se lee de un vistazo cuánto falta.
+	for i in range(1, 10):
+		var x := pos.x + BAR_W * float(i) / 10.0
+		_overlay.draw_line(Vector2(x, pos.y + 4), Vector2(x, pos.y + BAR_H - 4), Color(0, 0, 0, 0.22 if i != 5 else 0.38), 2.0)
+	if low:
+		_box("danger", outer, Color.TRANSPARENT, 14, 3, Color(1, 0.3, 0.25, 0.35 + 0.5 * pulse))
+	_draw_portrait(pc, col, side, mirrored)
+	# Nombre arriba de la barra y vida adentro.
 	var name_txt: String = _names[side]
-	var fs := 26
-	var name_w := font.get_string_size(name_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	var npos := Vector2(pos.x + (BAR_W - name_w if mirrored else 0.0), pos.y + BAR_H + 34)
-	o.draw_circle(npos + Vector2(-16 if not mirrored else name_w + 16, -9), 9, col)
-	o.draw_string_outline(font, npos, name_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, Color(0, 0, 0, 0.8))
-	o.draw_string(font, npos, name_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color.WHITE)
+	var fb: Font = Ui.FONT_TITLE
+	var fs := 28
+	var name_w := fb.get_string_size(name_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var npos := Vector2(pos.x + (BAR_W - name_w - 4 if mirrored else 4.0), pos.y - 14)
+	_text(fb, npos, name_txt, fs, Color.WHITE, 8, Color(0.04, 0.03, 0.1, 0.9))
 	var hp_txt: String = _hp_text[side]
+	var fh: Font = Ui.FONT_BODY
 	var hfs := 22
-	var hw := font.get_string_size(hp_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, hfs).x
-	var hpos := Vector2(pos.x + (8.0 if not mirrored else BAR_W - hw - 8.0), pos.y + BAR_H * 0.5 + 8)
-	o.draw_string_outline(font, hpos, hp_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, hfs, 5, Color(0, 0, 0, 0.8))
-	o.draw_string(font, hpos, hp_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, hfs, Color.WHITE)
+	var hw := fh.get_string_size(hp_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, hfs).x
+	var hpos := Vector2(pos.x + (BAR_W - hw - 14.0 if not mirrored else 14.0), pos.y + BAR_H * 0.5 + 8)
+	_text(fh, hpos, hp_txt, hfs, Color.WHITE, 6, Color(0, 0, 0, 0.75))
 
 
-func _draw_timer(s: Vector2, font: Font) -> void:
-	if _time_left > GameRules.TIMER_UI_THRESHOLD:
-		return
-	var secs := int(ceil(_time_left))
-	var txt := "0:%02d" % secs
-	var urgent := _time_left <= 10.0
-	var fs := 64 if not urgent else 64 + int(10.0 * absf(sin(_time_left * PI)))
+func _draw_timer(s: Vector2) -> void:
+	var font: Font = Ui.FONT_TITLE
+	var t := maxf(_time_left, 0.0)
+	var secs := int(ceil(t))
+	var txt := "%d:%02d" % [secs / 60, secs % 60]
+	var urgent := t <= 10.0
+	var shown := t <= GameRules.TIMER_UI_THRESHOLD
+	var c := Vector2(s.x * 0.5, BAR_Y + 18)
+	# Placa central chica todo el partido; en los últimos 30 s crece y en los últimos 10 late en rojo.
+	var plate := Rect2(c - Vector2(78, 34), Vector2(156, 68))
+	_box("plate", plate, Color(0.05, 0.04, 0.11, 0.9), 18, 3, (Color(1, 0.3, 0.25) if urgent else Ui.PRIMARY) if shown else Color(1, 1, 1, 0.2))
+	var fs := 40
+	if shown:
+		fs = 46 if not urgent else 46 + int(8.0 * absf(sin(t * PI)))
 	var w := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	var pos := Vector2(s.x * 0.5 - w * 0.5, 165)
-	var col := Color(1, 0.3, 0.25) if urgent else Color.WHITE
-	_overlay.draw_string_outline(font, pos, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 12, Color(0.05, 0.03, 0.1, 0.9))
-	_overlay.draw_string(font, pos, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
+	var col := Color(1, 0.35, 0.3) if urgent else (Color.WHITE if shown else Color(1, 1, 1, 0.75))
+	_text(font, Vector2(c.x - w * 0.5, c.y + fs * 0.36), txt, fs, col, 8, Color(0.04, 0.03, 0.1, 0.9))
 
 
 func _draw_stick(s: Vector2) -> void:
 	var o := _overlay
 	var center := _stick_center
 	var knob := _stick_pos
-	var alpha := 0.9
+	var alpha := 0.95
 	if _stick_touch == -1:
 		center = Vector2(250, s.y - 250)
 		knob = center
-		alpha = 0.35
+		alpha = 0.4
 	var off := knob - center
 	if off.length() > STICK_RADIUS:
 		off = off.normalized() * STICK_RADIUS
-	o.draw_circle(center, STICK_RADIUS + 14, Color(0, 0, 0, 0.18 * alpha))
-	o.draw_arc(center, STICK_RADIUS + 10, 0, TAU, 64, Color(1, 1, 1, 0.45 * alpha), 5.0, true)
-	o.draw_circle(center + off + Vector2(0, 6), 62, Color(0, 0, 0, 0.25 * alpha))
-	o.draw_circle(center + off, 62, Color(0.95, 0.95, 1.0, 0.75 * alpha))
-	o.draw_circle(center + off - Vector2(14, 16), 26, Color(1, 1, 1, 0.5 * alpha))
+	o.draw_circle(center, STICK_RADIUS + 16, Color(0.03, 0.02, 0.08, 0.32 * alpha))
+	o.draw_arc(center, STICK_RADIUS + 12, 0, TAU, 72, Color(1, 1, 1, 0.5 * alpha), 4.0, true)
+	o.draw_arc(center, STICK_RADIUS - 6, 0, TAU, 72, Color(1, 1, 1, 0.12 * alpha), 2.0, true)
+	# Cuatro marcas de dirección.
+	for i in 4:
+		var d := Vector2.RIGHT.rotated(PI * 0.5 * i)
+		var tip := center + d * (STICK_RADIUS - 18)
+		o.draw_colored_polygon(PackedVector2Array([tip + d * 12, tip - d.orthogonal() * 10, tip + d.orthogonal() * 10]), Color(1, 1, 1, 0.35 * alpha))
+	if off.length() > 4.0 and _stick_touch != -1:
+		o.draw_arc(center, STICK_RADIUS + 12, off.angle() - 0.45, off.angle() + 0.45, 16, Color(Ui.PRIMARY, alpha * clampf(off.length() / STICK_RADIUS, 0.0, 1.0)), 8.0, true)
+	var k := center + off
+	o.draw_circle(k + Vector2(0, 8), 62, Color(0, 0, 0, 0.3 * alpha))
+	o.draw_circle(k, 62, Color(0.72, 0.74, 0.88, 0.85 * alpha))
+	o.draw_circle(k - Vector2(0, 4), 56, Color(0.95, 0.96, 1.0, 0.85 * alpha))
+	o.draw_circle(k - Vector2(16, 18), 22, Color(1, 1, 1, 0.6 * alpha))
