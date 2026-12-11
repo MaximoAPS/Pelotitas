@@ -14,6 +14,14 @@ Lo que se agregó está resumido en el `README.md`. Acá van las decisiones que 
 - **Pasivas**: un solo rango, una equipada a la vez.
 - **Explosiones**: la Bola de fuego y el Temblor sí hacen daño en área. Los tiros contra pilares siguen sin daño en área.
 
+### Presentación (pasada visual)
+
+- **Arena por elemento**: el GDD tiene una sola Arena de Pilares. Sigue siendo la misma forma; cambia el aspecto según el elemento del rival (en red, el del anfitrión, para que los dos vean lo mismo).
+- **Cámara**: antes mostraba la arena entera fija. Ahora se acerca y encuadra a las dos pelotitas, sin pasar nunca de la arena.
+- **Reloj**: el GDD lo pide solo en los últimos 30 s. Ahora hay una placa chica siempre visible que crece a los 30 s y late en rojo a los 10 s. La pausa bajó debajo del reloj.
+- **Congelado y cámara lenta**: solo fuera de línea; en red el tiempo tiene que ser igual en los dos equipos. Los enfriamientos usan el reloj del juego, así que no se adelantan.
+- La pantalla de resultados espera 0,9 s para que se vea la explosión.
+
 ### Preguntas abiertas de `docs/DESIGN.md` que quedaron respondidas por el código
 
 - Desconexión: forfeit, gana el que queda. Sin reconexión.

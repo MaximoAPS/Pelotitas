@@ -16,7 +16,8 @@ Juego **mobile-first** online 2D top-down de batallas entre pelotitas elementale
 - **Progresión**: XP y niveles, árbol de habilidades con rangos 1 a 3 (4 disparos, 12 activables, 12 pasivas), hasta 3 pelotitas guardadas.
 - **Duelo con amigos** en la misma WiFi; si uno abandona o se corta, gana el otro.
 - Pausa (solo fuera de línea), español e inglés, botón Atrás de Android, ajustes de volumen, vibración y temblor de cámara.
-- Arte, sonido y música originales (ver `CREDITS.md`).
+- **Presentación**: cada arena toma el elemento del rival (Caldera, Laguna, Cantera, Cumbre) con su piso, pilares, fondo y partículas; la cámara sigue a las dos pelotitas. HUD con retratos, reloj central y botones con bisel. Golpes con destellos, chispas y números que saltan; polvo contra las paredes; explosión con astillas y cámara lenta (solo fuera de línea); papelitos al ganar.
+- Arte, sonido y música originales, todo hecho con código y shaders (ver `CREDITS.md`).
 
 Qué se hizo con cada idea escrita del diseño: `docs/IDEAS.md`. Cambios respecto del GDD: `CHANGELOG.md`.
 
@@ -132,6 +133,14 @@ godot --headless --path . res://tests/parse_check.tscn
 godot --headless --path . res://tests/logic_tests.tscn
 godot --headless --path . --fixed-fps 60 res://tests/duel_integration.tscn
 godot --headless --path . --fixed-fps 60 res://tests/bot_match.tscn -- 144 0.65 mirror   # balance entre elementos
+godot --headless --path . res://tests/timewarp_probe.tscn   # congelado y cámara lenta vuelven a tiempo normal
+```
+
+Capturas (necesitan pantalla; en un servidor, con `xvfb-run`):
+
+```bash
+godot --path . --rendering-driver opengl3 res://tests/capture.tscn -- res://scenes/duel/arena_duelo.tscn salida.png 200 demo campaign:3
+# opciones: call:Players/Player2Dummy/take_damage:999 (explosión y victoria), elapsed:155 (arena achicada), lang:en
 ```
 
 ## Contribuir

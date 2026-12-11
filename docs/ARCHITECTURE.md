@@ -19,6 +19,10 @@ Fuente de verdad de **números locked** en código: `scripts/core/game_rules.gd`
 
 Otras clases clave: `SkillCatalog` (árbol y rangos), `Campaign` (torneo), `BotBrain` (IA que usa los mismos controles que un humano), `PauseMenu`, `ElementalSpecial` y `StatPassive` (en `scripts/abilities/implementations/`).
 
+## Presentación
+
+Todo se dibuja con código y shaders (sin imágenes). `ArenaTheme` (paleta por elemento) alimenta el shader del piso `assets/shaders/arena_floor.gdshader`, `ArenaDecor` (paredes, pilares, fondo) y `AmbientFx` (partículas). `ArenaCamera` encuadra a las pelotitas y tiembla con `Fx.shake`. `Fx` reúne los efectos de un solo uso (chispas, destellos, polvo, astillas, números) y `hitstop`/`slowmo`, que no actúan en red. `BallVisual` dibuja cada pelotita (estela, halo, flecha del jugador local); `Celebration`, los rayos y papelitos de la victoria.
+
 ## Cómo agregar contenido
 
 - **Modo**: heredar `Mode`, registrar en `ModeRegistry._register_default_modes()`, crear con `ModeRegistry.create_mode("id")`.
@@ -41,6 +45,7 @@ godot --headless --path . --fixed-fps 60 res://tests/bot_match.tscn -- 10 0.65 k
 godot --headless --path . --fixed-fps 60 res://tests/bot_match.tscn -- 144 0.65 mirror   # balance entre elementos
 godot --headless --path . res://tests/back_probe.tscn         # botón Atrás
 godot --headless --path . res://tests/pause_exit_probe.tscn   # salir desde la pausa y Atrás en resultados
+godot --headless --path . res://tests/timewarp_probe.tscn    # congelado y cámara lenta vuelven a 1
 # Red: dos procesos
 godot --headless --path . res://tests/net_probe.tscn -- host &
 godot --headless --path . res://tests/net_probe.tscn -- client
