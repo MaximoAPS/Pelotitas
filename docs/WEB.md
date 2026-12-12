@@ -95,7 +95,7 @@ En los dos casos la página tiene que ser **HTTPS** (lo son), porque el navegado
 
 ## Android (APK) y online
 
-El APK necesita el plugin oficial **webrtc-native** para jugar online; sin él, el menú avisa que esa versión no trae el juego online y el resto funciona igual. Pasos en `docs/MOBILE_EXPORT.md`. Con el plugin, un celu con el APK puede jugar contra otro en la web.
+El APK juega online con el plugin oficial **webrtc-native**, que ya viene en `addons/webrtc_native/` (v1.2.2, MIT; Android arm64 y x86_64, Linux y Windows de 64 bits). El export web lo excluye porque el navegador ya trae WebRTC. Un celu con el APK puede jugar contra otro en la web. Más detalles en `docs/MOBILE_EXPORT.md`.
 
 ## Qué falta probar
 

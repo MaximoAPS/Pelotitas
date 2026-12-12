@@ -139,8 +139,10 @@ godot --headless --path . res://tests/timewarp_probe.tscn   # congelado y cámar
 (cd server && npm install && npm test)                       # salas del servidor de señalización
 (cd server && PORT=8799 npm start) &                          # para las dos pruebas de red de abajo
 godot --headless --path . res://tests/signal_probe.tscn -- ws://127.0.0.1:8799   # crear sala, unirse, código inexistente
-# net_probe (partida entera entre dos procesos) necesita el plugin webrtc-native fuera de la web:
+# net_probe: dos procesos por WebRTC (usa el plugin webrtc-native de addons/). El cliente abandona y el host gana:
 godot --headless --path . res://tests/net_probe.tscn -- host ws://127.0.0.1:8799 & godot --headless --path . res://tests/net_probe.tscn -- client ws://127.0.0.1:8799
+# con "full" la IA juega la partida entera en los dos lados hasta un KO, y los dos tienen que ver el mismo resultado:
+godot --headless --path . res://tests/net_probe.tscn -- host ws://127.0.0.1:8799 full & godot --headless --path . res://tests/net_probe.tscn -- client ws://127.0.0.1:8799 full
 ```
 
 Capturas (necesitan pantalla; en un servidor, con `xvfb-run`):

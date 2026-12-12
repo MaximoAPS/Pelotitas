@@ -19,7 +19,8 @@ Lo que se agregó está resumido en el `README.md`. Acá van las decisiones que 
 - **Web**: el juego se exporta al navegador (sin hilos, sin encabezados especiales) y se puede instalar como app desde el celu. Pasos en `docs/WEB.md`.
 - **Online en lugar de WiFi local**: el GDD pedía host/join por IP en la misma WiFi con ENet. Eso se sacó. Ahora uno crea una sala, el otro entra con un código de 5 números, y la partida va directo entre los dos por WebRTC. El anfitrión sigue mandando la partida, así que no cambió nada del combate en red.
 - **Servidor de salas** (`server/`): solo presenta a los jugadores y no ve la partida. Corre en Cloudflare Workers o en Node. Puede repartir credenciales TURN de Cloudflare para redes que bloquean la conexión directa.
-- **APK**: para jugar online desde Android hace falta el plugin oficial `webrtc-native`; sin él, el APK juega solo fuera de línea y el menú lo avisa.
+- **APK**: juega online con el plugin oficial `webrtc-native`, que ya viene en `addons/webrtc_native/` (la web no lo usa y el export web lo deja afuera).
+- **Golpe tardío**: en red, un golpe del rival que llegaba justo después de terminar la pelea podía bajarle la vida al ganador en la pantalla de resultados. Ahora, con la pelea decidida, ya no cuenta.
 
 ### Presentación (pasada visual)
 

@@ -188,10 +188,10 @@ El proyecto tiene `quit_on_go_back` apagado: Atrás cierra diálogos y vuelve de
 
 ### Duelo online desde el APK
 
-El APK juega online solo si tiene el plugin oficial **webrtc-native** (en la web no hace falta). Sin el plugin, el menú avisa que esa versión no trae el juego online.
+El APK juega online gracias al plugin oficial **webrtc-native** (v1.2.2, MIT), que ya viene en `addons/webrtc_native/` con las librerías de Android (arm64 y x86_64), Linux x86_64 y Windows x86_64. En la web no hace falta y el export web lo deja afuera.
 
-1. En el editor: **AssetLib** → buscar "WebRTC plugin - Godot 4.3+" (autor: Godot Engine) → instalar. Queda en `addons/webrtc_native/`.
-2. Exportar el APK como siempre. El plugin trae las librerías de Android (arm64 y x86_64).
+1. Exportar el APK como siempre; el plugin entra solo.
+2. Si algún día lo sacás, el menú avisa que esa versión no trae el juego online y el resto funciona igual. Para volver a ponerlo: en el editor, **AssetLib** → "WebRTC plugin - Godot 4.3+" (autor: Godot Engine).
 3. En los dos: **Duelo con amigos (online)**. Uno toca **Crear sala** y le pasa el código; el otro toca **Unirme con un código**.
 4. Cuando el anfitrión vea "¡Tu rival llegó!", toca **¡A pelear!**.
 
