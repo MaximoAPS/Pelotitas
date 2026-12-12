@@ -186,16 +186,16 @@ Si cambiás `icon.svg`, regenerá los PNG con `godot --headless --path . --scrip
 
 El proyecto tiene `quit_on_go_back` apagado: Atrás cierra diálogos y vuelve de pantalla, en duelo abre la pausa, y solo sale de la app desde el menú principal.
 
-### LAN en dos celulares (mismo WiFi)
+### Duelo online desde el APK
 
-1. Exportar e instalar el APK en ambos (o host en PC + join en el celular).
-2. En los dos: **Duelo con amigos (WiFi)**.
-3. **Host**: Crear partida. Aparece la IP `192.168.x.x` (si hay varias, probar la de WiFi).
-4. **Cliente**: Unirme a una partida y escribir esa IP.
-5. Cuando el host vea "¡Tu rival llegó!", tocar **¡A pelear!**. Los dos entran juntos.
-5. WiFi de invitado / “aislamiento de AP” suele bloquear LAN: usar la red normal.
+El APK juega online solo si tiene el plugin oficial **webrtc-native** (en la web no hace falta). Sin el plugin, el menú avisa que esa versión no trae el juego online.
 
-Si el host no muestra IP: WiFi apagado, o el celular está en datos móviles.
+1. En el editor: **AssetLib** → buscar "WebRTC plugin - Godot 4.3+" (autor: Godot Engine) → instalar. Queda en `addons/webrtc_native/`.
+2. Exportar el APK como siempre. El plugin trae las librerías de Android (arm64 y x86_64).
+3. En los dos: **Duelo con amigos (online)**. Uno toca **Crear sala** y le pasa el código; el otro toca **Unirme con un código**.
+4. Cuando el anfitrión vea "¡Tu rival llegó!", toca **¡A pelear!**.
+
+El servidor de salas tiene que estar desplegado (ver `docs/WEB.md`).
 
 ### Optimizaciones
 

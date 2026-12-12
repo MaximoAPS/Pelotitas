@@ -14,6 +14,13 @@ Lo que se agregó está resumido en el `README.md`. Acá van las decisiones que 
 - **Pasivas**: un solo rango, una equipada a la vez.
 - **Explosiones**: la Bola de fuego y el Temblor sí hacen daño en área. Los tiros contra pilares siguen sin daño en área.
 
+### Versión web y juego online
+
+- **Web**: el juego se exporta al navegador (sin hilos, sin encabezados especiales) y se puede instalar como app desde el celu. Pasos en `docs/WEB.md`.
+- **Online en lugar de WiFi local**: el GDD pedía host/join por IP en la misma WiFi con ENet. Eso se sacó. Ahora uno crea una sala, el otro entra con un código de 5 números, y la partida va directo entre los dos por WebRTC. El anfitrión sigue mandando la partida, así que no cambió nada del combate en red.
+- **Servidor de salas** (`server/`): solo presenta a los jugadores y no ve la partida. Corre en Cloudflare Workers o en Node. Puede repartir credenciales TURN de Cloudflare para redes que bloquean la conexión directa.
+- **APK**: para jugar online desde Android hace falta el plugin oficial `webrtc-native`; sin él, el APK juega solo fuera de línea y el menú lo avisa.
+
 ### Presentación (pasada visual)
 
 - **Arena por elemento**: el GDD tiene una sola Arena de Pilares. Sigue siendo la misma forma; cambia el aspecto según el elemento del rival (en red, el del anfitrión, para que los dos vean lo mismo).
