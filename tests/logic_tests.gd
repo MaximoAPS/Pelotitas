@@ -29,7 +29,7 @@ func _ready() -> void:
 	_test_level_up_xp(failures)
 	_test_accel_time(failures)
 	_test_speed_friction(failures)
-	_test_lan_address(failures)
+	_test_room_code(failures)
 	_test_wall_and_shots(failures)
 	_test_ranks(failures)
 	_test_skill_tree_and_kit(failures)
@@ -236,13 +236,15 @@ func _test_speed_friction(failures: Array[String]) -> void:
 		failures.append("2x vmax pad perp: want (-2a, a), got %s" % double_side)
 
 
-func _test_lan_address(failures: Array[String]) -> void:
-	if Net.sanitize_address(" 192,168,0,10 ") != "192.168.0.10":
-		failures.append("sanitize_address should fix spaces and commas")
-	if not Net.is_probable_ipv4("192.168.0.10"):
-		failures.append("192.168.0.10 should be valid ipv4")
-	if Net.is_probable_ipv4("192.168"):
-		failures.append("192.168 should be invalid ipv4")
+func _test_room_code(failures: Array[String]) -> void:
+	if Net.normalize_code(" 12-3 45 ") != "12345":
+		failures.append("normalize_code should keep only digits")
+	if not Net.is_valid_code("01234"):
+		failures.append("01234 should be a valid room code")
+	if Net.is_valid_code("1234") or Net.is_valid_code("12a45"):
+		failures.append("short or non-digit codes should be invalid")
+	if Net.join_room("12") != ERR_INVALID_PARAMETER:
+		failures.append("join_room with a short code should fail before connecting")
 
 
 func _test_wall_and_shots(failures: Array[String]) -> void:
