@@ -4,17 +4,18 @@ Juego **mobile-first** online 2D top-down de batallas entre pelotitas elementale
 
 🎮 **Plataforma primaria**: **Android** con controles táctiles  
 📱 **Plataforma futura**: iOS (posterior a Android)  
-🖥️ **Plataformas secundarias**: Desktop y web para desarrollo/testing
+🌐 **Web**: se juega en el navegador del celu o de la compu (ver `docs/WEB.md`)  
+🖥️ **Plataformas secundarias**: Desktop para desarrollo/testing
 
 ## Estado Actual
 
-**Versión completa para un jugador, con duelo por WiFi local.** Godot **4.7.2**.
+**Versión completa para un jugador, con duelo online por código de sala.** Godot **4.7.2**.
 
 - **Duelo** contra una IA con nivel y estilo (equilibrado, francotirador, peleador), en la Arena de Pilares (los dos primeros rivales del torneo pelean sin pilares), 3:00 por duelo. Choque elástico entre pelotitas y contra las paredes, antimateria entre tiros, arena que se achica.
 - **Tres botones de ataque** y una palanca: disparo elemental, Embestida y un especial (12 especiales, 3 por elemento).
 - **Torneo** de 10 rivales con nombre, kit y estilo propios.
 - **Progresión**: XP y niveles, árbol de habilidades con rangos 1 a 3 (4 disparos, 12 activables, 12 pasivas), hasta 3 pelotitas guardadas.
-- **Duelo con amigos** en la misma WiFi; si uno abandona o se corta, gana el otro.
+- **Duelo con amigos online**: uno crea una sala y le pasa al otro un código de 5 números; se juega directo entre los dos por WebRTC. Si uno abandona o se corta, gana el otro.
 - Pausa (solo fuera de línea), español e inglés, botón Atrás de Android, ajustes de volumen, vibración y temblor de cámara.
 - **Presentación**: cada arena toma el elemento del rival (Caldera, Laguna, Cantera, Cumbre) con su piso, pilares, fondo y partículas; la cámara sigue a las dos pelotitas. HUD con retratos, reloj central y botones con bisel. Golpes con destellos, chispas y números que saltan; polvo contra las paredes; explosión con astillas y cámara lenta (solo fuera de línea); papelitos al ganar.
 - Arte, sonido y música originales, todo hecho con código y shaders (ver `CREDITS.md`).
@@ -88,7 +89,7 @@ pelotitas/
 
 - **Android-First**: Layout twin-stick-ish (palanca izq + 3 botones der) optimizado para touch
 - **Modos de Juego Modulares**: arquitectura plug-in para agregar nuevos modos sin modificar el núcleo
-- **Multijugador por WiFi local**: dos celulares en la misma red; el que dispara registra sus impactos (ver `docs/ARCHITECTURE.md`). Juego por internet: idea para más adelante (`docs/IDEAS.md`)
+- **Multijugador online**: WebRTC entre los dos jugadores; un servidor chico (`server/`) solo reparte códigos de sala. El anfitrión manda la partida y el que dispara registra sus impactos (ver `docs/ARCHITECTURE.md` y `docs/WEB.md`).
 - **Progresión Elemental**: sistema de afinidad secreta que determina qué puntos de habilidad obtienes al subir de nivel
 - **Loadout**: 3 habilidades usables + 1 pasiva por duelo
 - **Primer Modo**: **Duelo por Vida** (1v1, gana el primero en reducir HP rival a 0)
@@ -121,10 +122,11 @@ pelotitas/
 
 ## Pendiente
 
-1. Probar en celulares Android reales (rendimiento, tamaño de botones, vibración) y en dos celulares por WiFi.
-2. Exportar el APK firmado (ver `docs/MOBILE_EXPORT.md`).
-3. Elegir la licencia del proyecto (abajo).
-4. Ajustar el balance con partidas humanas; el de ahora sale de partidas entre bots.
+1. Desplegar el servidor de salas y publicar la versión web (pasos en `docs/WEB.md`); probar una partida online entre dos celulares.
+2. Probar en celulares Android reales (rendimiento, tamaño de botones, vibración).
+3. Exportar el APK firmado (ver `docs/MOBILE_EXPORT.md`).
+4. Elegir la licencia del proyecto (abajo).
+5. Ajustar el balance con partidas humanas; el de ahora sale de partidas entre bots.
 
 ## Tests
 
@@ -134,6 +136,13 @@ godot --headless --path . res://tests/logic_tests.tscn
 godot --headless --path . --fixed-fps 60 res://tests/duel_integration.tscn
 godot --headless --path . --fixed-fps 60 res://tests/bot_match.tscn -- 144 0.65 mirror   # balance entre elementos
 godot --headless --path . res://tests/timewarp_probe.tscn   # congelado y cámara lenta vuelven a tiempo normal
+(cd server && npm install && npm test)                       # salas del servidor de señalización
+(cd server && PORT=8799 npm start) &                          # para las dos pruebas de red de abajo
+godot --headless --path . res://tests/signal_probe.tscn -- ws://127.0.0.1:8799   # crear sala, unirse, código inexistente
+# net_probe: dos procesos por WebRTC (usa el plugin webrtc-native de addons/). El cliente abandona y el host gana:
+godot --headless --path . res://tests/net_probe.tscn -- host ws://127.0.0.1:8799 & godot --headless --path . res://tests/net_probe.tscn -- client ws://127.0.0.1:8799
+# con "full" la IA juega la partida entera en los dos lados hasta un KO, y los dos tienen que ver el mismo resultado:
+godot --headless --path . res://tests/net_probe.tscn -- host ws://127.0.0.1:8799 full & godot --headless --path . res://tests/net_probe.tscn -- client ws://127.0.0.1:8799 full
 ```
 
 Capturas (necesitan pantalla; en un servidor, con `xvfb-run`):

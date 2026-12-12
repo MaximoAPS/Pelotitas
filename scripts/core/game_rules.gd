@@ -59,7 +59,12 @@ const VIEWPORT_SIZE := Vector2(1920, 1080)
 ## Playable field vs 1920x1080 viewport (0.75 = 25% smaller, centered).
 const ARENA_SCALE: float = 0.75
 const WALL_THICKNESS: float = 20.0
-const DEFAULT_LAN_PORT: int = 7777
+## Servidor de salas (señalización WebRTC) para jugar online. Cambialo por la
+## dirección donde lo despliegues (ver docs/WEB.md). Se puede pisar con
+## --signal=URL al lanzar el juego o con ?signal=URL en la versión web.
+const SIGNALING_URL: String = "wss://pelotitas-signal.CAMBIAR.workers.dev"
+## Dígitos del código de sala (tiene que coincidir con CODE_LEN en server/rooms.js).
+const ROOM_CODE_LEN: int = 5
 
 ## GDD §1: duelo de 3:00; al terminar gana el de más HP (igual = empate).
 const MATCH_DURATION: float = 180.0

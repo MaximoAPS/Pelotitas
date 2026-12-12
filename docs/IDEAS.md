@@ -25,13 +25,13 @@ Recorrido de las ideas y preguntas abiertas de `docs/GDD.md` y `docs/DESIGN.md`.
 |---|---|
 | Modos nuevos: 2v2, Rey de la colina, Captura la bandera, Destruye la estructura, Knockout, Battle Royale | La arquitectura de modos los admite, pero piden más jugadores en red o IA de equipo. Knockout es el más barato de probar primero. |
 | Mapas nuevos (estrecha, circular, laberinto, peligrosa, abierta, asimétrica) | Uno bien balanceado alcanza para salir; un segundo mapa es el agregado más visible después. |
-| Juego por internet (matchmaking, salas, regiones, amigos, ranked) | Necesita servidor propio y costos fijos. Hoy el juego en red es por WiFi local. |
+| Juego por internet: matchmaking con desconocidos, regiones, amigos, ranked | Las salas con código ya están (WebRTC + `server/`). Lo que falta necesita cuentas o una cola en el servidor. |
 | XP por derrota | Pregunta abierta del DESIGN. Hoy perder da 0 XP (`GameRules.XP_LOSS`, un número para cambiar). Conviene decidirla con datos de retención. |
 | Moneda soft, tienda, avisos o compras | Es una decisión de negocio, no de diseño de juego. Nada del código la impide. |
 | Skins y cosméticos | Encaja con una tienda si algún día la hay. |
 | Fusión de pelotitas del mismo equipo | Solo tiene sentido con modos por equipos. |
 | Reconexión con ventana de gracia | El GDD lo deja para el futuro; hoy la desconexión es derrota. |
-| Indicador de ping | Innecesario en WiFi local; vuelve si hay juego por internet. |
+| Indicador de ping | Ahora que el juego en red es por internet, sirve; se puede leer de las estadísticas de WebRTC. |
 | Portugués y francés | La traducción ya está armada (`tools/make_po.py`); sumar un idioma es traducir el `.po`. |
 | iOS | Requiere Mac y cuenta de Apple. |
 

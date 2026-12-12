@@ -275,6 +275,10 @@ func take_damage(amount: int, attacker_id: int = -1, impact: Vector2 = Vector2.Z
 	if not is_dummy and Net.is_networked() and not Net.has_authority(self):
 		rpc_take_damage.rpc_id(get_multiplayer_authority(), amount, attacker_id, impact, source)
 		return
+	# En red un golpe del rival puede llegar justo después de terminar la pelea;
+	# con el resultado ya decidido no cuenta, así los dos ven la misma vida final.
+	if Game.current_state == Game.GameState.POST_DUEL:
+		return
 	if current_health <= 0 or amount <= 0:
 		return
 	var mult := mod("dmg_taken") * (mod("wall_dmg") if source == "wall" else 1.0)

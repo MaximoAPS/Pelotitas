@@ -363,14 +363,20 @@ msgstr "Off"
 msgid "Duelo con amigos"
 msgstr "Duel a friend"
 
-msgid "Los dos teléfonos en la misma red WiFi. Uno crea la partida y el otro se une con la IP que aparece."
-msgstr "Both phones on the same WiFi. One creates the match and the other joins with the IP shown."
+msgid "Duelo con amigos (online)"
+msgstr "Duel a friend (online)"
 
-msgid "Crear partida"
-msgstr "Create match"
+msgid "Uno crea una sala y le pasa el código al otro. Hace falta internet en los dos."
+msgstr "One of you creates a room and shares the code. Both need internet."
 
-msgid "Unirme a una partida"
-msgstr "Join a match"
+msgid "Esta versión no trae el juego online. Probá la versión web."
+msgstr "This version doesn't include online play. Try the web version."
+
+msgid "Crear sala"
+msgstr "Create room"
+
+msgid "Unirme con un código"
+msgstr "Join with a code"
 
 msgid "Volver"
 msgstr "Back"
@@ -378,14 +384,14 @@ msgstr "Back"
 msgid "‹ Volver"
 msgstr "‹ Back"
 
-msgid "Partida creada"
-msgstr "Match created"
+msgid "Sala nueva"
+msgstr "New room"
 
-msgid "Tu amigo tiene que escribir esta IP:"
-msgstr "Your friend needs to type this IP:"
+msgid "Creando la sala..."
+msgstr "Creating the room..."
 
-msgid "No encuentro la red WiFi. ¿Está prendido el WiFi?"
-msgstr "Can't find the WiFi network. Is WiFi on?"
+msgid "Pasale este código a tu amigo:"
+msgstr "Share this code with your friend:"
 
 msgid "Esperando a tu rival..."
 msgstr "Waiting for your rival..."
@@ -393,56 +399,56 @@ msgstr "Waiting for your rival..."
 msgid "¡A pelear!"
 msgstr "Let's fight!"
 
-msgid "Partida abierta en el puerto %d."
-msgstr "Match open on port %d."
-
 msgid "Unirse"
 msgstr "Join"
 
-msgid "Falta la IP"
-msgstr "Enter the IP"
+msgid "Escribí el código que te pasó tu amigo:"
+msgstr "Type the code your friend shared:"
 
-msgid "IP inválida"
-msgstr "Invalid IP"
+msgid "Faltan números"
+msgstr "Missing digits"
 
-msgid "Conectando a %s..."
-msgstr "Connecting to %s..."
+msgid "Buscando la sala %s..."
+msgstr "Looking for room %s..."
 
 msgid "¡Tu rival llegó!"
 msgstr "Your rival is here!"
 
+msgid "Tu rival se fue. Creá otra sala."
+msgstr "Your rival left. Create a new room."
+
 msgid "Conectado. Esperá a que tu amigo empiece el duelo."
 msgstr "Connected. Wait for your friend to start the duel."
 
-msgid "No se pudo conectar. Revisá que estén en la misma WiFi y la IP."
-msgstr "Couldn't connect. Check you're on the same WiFi and the IP is right."
+msgid "No se pudo conectar. Probá de nuevo."
+msgstr "Couldn't connect. Try again."
 
-msgid "no se pudo abrir el puerto"
-msgstr "couldn't open the port"
+msgid "El código tiene %d números."
+msgstr "The code has %d digits."
 
-msgid "puerto ocupado"
-msgstr "port in use"
+msgid "Esta versión no trae el juego online."
+msgstr "This version doesn't include online play."
 
-msgid "no se pudo conectar"
-msgstr "couldn't connect"
+msgid "No se pudo llegar al servidor de salas."
+msgstr "Couldn't reach the room server."
 
-msgid "tiempo agotado"
-msgstr "timed out"
+msgid "No se pudo conectar con tu rival. Probá de nuevo."
+msgstr "Couldn't connect to your rival. Try again."
 
-msgid "conexión ocupada"
-msgstr "connection busy"
+msgid "Tu amigo cerró la sala."
+msgstr "Your friend closed the room."
 
-msgid "código %d"
-msgstr "code %d"
+msgid "No existe una sala con ese código."
+msgstr "There's no room with that code."
 
-msgid "No se pudo crear servidor: %s"
-msgstr "Couldn't create the match: %s"
+msgid "Esa sala ya está completa."
+msgstr "That room is already full."
 
-msgid "No se pudo unir a %s:%d (%s)"
-msgstr "Couldn't join %s:%d (%s)"
+msgid "El servidor de salas está lleno. Probá en un rato."
+msgstr "The room server is full. Try again later."
 
-msgid "No se pudo conectar. Misma WiFi, IP y puerto %d."
-msgstr "Couldn't connect. Same WiFi, IP and port %d."
+msgid "El servidor de salas rechazó el pedido."
+msgstr "The room server rejected the request."
 
 msgid "¡EMPATE!"
 msgstr "DRAW!"

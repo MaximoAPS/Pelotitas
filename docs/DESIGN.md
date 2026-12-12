@@ -309,6 +309,8 @@ Esta sección expande las decisiones cerradas con detalles de implementación.
 
 #### MVP Networking (Implementado)
 
+> **Actualización (diciembre de 2026):** el juego por WiFi local con ENet se reemplazó por salas con código y WebRTC, para poder jugar desde la web. Lo vigente está en `docs/WEB.md` y `docs/ARCHITECTURE.md`; lo de abajo queda como historia.
+
 **Alcance del MVP de red:**
 - **Sin backend ni cuentas**: Solo host/join directo por IP en misma WiFi
 - **ENet peer-to-peer**: Un jugador hostea, otro se une por IP

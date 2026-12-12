@@ -9,7 +9,7 @@ Fuente de verdad de **números locked** en código: `scripts/core/game_rules.gd`
 |---|---|---|
 | GameRules | `scripts/core/game_rules.gd` | Fórmulas locked: daño, XP, spawn, afinidad, stats, valores de los especiales |
 | Game | `scripts/core/game.gd` | Estado (menú, duelo, resultados), `clock` de física, datos del duelo en curso |
-| Net | `scripts/core/net.gd` | ENet host/join. `is_networked()` / `is_offline()` (Godot 4.7 siempre tiene OfflineMultiplayerPeer) |
+| Net | `scripts/core/net.gd` | Salas con código + WebRTC (`create_room` / `join_room`). `is_networked()` / `is_offline()` (Godot 4.7 siempre tiene OfflineMultiplayerPeer) |
 | Progression | `scripts/core/progression.gd` | XP, level-up, afinidad, stats de pelotita |
 | TouchInput | `scripts/core/touch_input.gd` | Joystick + press-hold-drag-release |
 | UserPrefs | `scripts/core/user_prefs.gd` | Apodo, volumen, vibración, temblor, idioma |
@@ -57,15 +57,16 @@ En Windows, reemplazar `godot` por la ruta al ejecutable. Capturas reales: `test
 
 - `arena_duelo.gd`: orquesta spawn, HUD y RPC de proyectil. No meter fórmulas de drive/daño ahí.
 - `player.gd`: input, drive (`GameRules.compose_drive_accel`), choques, HP.
-- `projectile.gd`: vuelo y hit. En LAN vuela en **todos** los peers; el dueño del tiro registra el hit y `rpc_take_damage` aplica en la víctima.
-- `main_menu.gd`: host/join UI. Teclado IP en pantalla (el `LineEdit` nativo no escribe bien en el celu).
+- `projectile.gd`: vuelo y hit. En red vuela en **todos** los peers; el dueño del tiro registra el hit y `rpc_take_damage` aplica en la víctima.
+- `main_menu.gd`: crear sala / unirse. Teclado numérico en pantalla para el código (el `LineEdit` nativo no escribe bien en el celu).
 
-## LAN (estado del código)
+## Juego en red (estado del código)
 
 - Spawn de jugadores: `MultiplayerSpawner` → `../Players`.
 - Tiros: `_spawn_projectile_networked` (`any_peer`, `call_local`).
 - Choque pelota-pelota: impulso propio + `rpc_apply_impulse` al otro peer.
-- Join: keypad en `main_menu.gd`, no el diálogo de texto del sistema.
+- Conexión: `Net` habla con el servidor de salas (`server/rooms.js`) por WebSocket, arma un `WebRTCMultiplayerPeer` (anfitrión = peer 1) y cierra el WebSocket cuando los dos quedan conectados. En Android o PC hace falta el plugin `webrtc-native`; en la web viene con el navegador.
+- Join: teclado numérico en `main_menu.gd`, no el diálogo de texto del sistema.
 
 Cursor: `.cursor/rules/ponytail.mdc` + `pelotitas-architecture.mdc`. Skills: `add-ability`, `add-mode`, `lan-combat`.
 
