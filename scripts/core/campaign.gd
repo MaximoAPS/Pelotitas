@@ -14,31 +14,33 @@ const RIVALS := [
 	{"name": "Canto Rodado", "element": 2, "level": 2, "skill": 0.36, "style": "brawler", "pillars": true,
 		"kit": ["disparo_tierra_basico", "embestida", "temblor"], "rank": 1, "passive": "",
 		"blurb": "Pesado y directo: te busca para chocarte contra la pared."},
-	{"name": "Brisa", "element": 3, "level": 2, "skill": 0.42, "style": "sniper", "pillars": true,
+	{"name": "Brisa", "element": 3, "level": 3, "skill": 0.42, "style": "sniper", "pillars": true,
 		"kit": ["disparo_viento_basico", "embestida", "rafaga"], "rank": 2, "passive": "",
 		"blurb": "Rapidísima. Si te quedás quieto, te llena de tiros."},
 	{"name": "Brasa", "element": 0, "level": 3, "skill": 0.48, "style": "brawler", "pillars": true,
 		"kit": ["disparo_fuego_basico", "brasas", "bola_de_fuego"], "rank": 2, "passive": "p_ascuas",
 		"blurb": "De cerca quema: abanico de chispas y explosiones."},
-	{"name": "Marea Alta", "element": 1, "level": 3, "skill": 0.54, "style": "balanced", "pillars": true,
+	{"name": "Marea Alta", "element": 1, "level": 4, "skill": 0.54, "style": "balanced", "pillars": true,
 		"kit": ["disparo_agua_basico", "torbellino", "ola"], "rank": 2, "passive": "p_espuma",
 		"blurb": "Se cubre con gotas que giran y te empuja con olas."},
-	{"name": "Peñasco", "element": 2, "level": 4, "skill": 0.6, "style": "brawler", "pillars": true,
+	{"name": "Peñasco", "element": 2, "level": 5, "skill": 0.6, "style": "brawler", "pillars": true,
 		"kit": ["disparo_tierra_basico", "muro_de_tierra", "roca"], "rank": 2, "passive": "p_raices",
 		"blurb": "Pone rocas que paran tus tiros y te tira una enorme."},
-	{"name": "Remolino", "element": 3, "level": 4, "skill": 0.67, "style": "sniper", "pillars": true,
+	{"name": "Remolino", "element": 3, "level": 5, "skill": 0.67, "style": "sniper", "pillars": true,
 		"kit": ["disparo_viento_basico", "tornado", "vendaval"], "rank": 2, "passive": "p_ojo_del_viento",
 		"blurb": "Sus tornados te persiguen y su soplo borra tus tiros."},
-	{"name": "Volcán", "element": 0, "level": 5, "skill": 0.75, "style": "balanced", "pillars": true,
+	{"name": "Volcán", "element": 0, "level": 6, "skill": 0.75, "style": "balanced", "pillars": true,
 		"kit": ["disparo_fuego_basico", "muro_de_fuego", "bola_de_fuego"], "rank": 3, "passive": "p_piel_ardiente",
 		"blurb": "Cierra el paso con llamas. Chocarlo quema."},
-	{"name": "Tormenta", "element": 1, "level": 6, "skill": 0.85, "style": "balanced", "pillars": true,
+	{"name": "Tormenta", "element": 1, "level": 7, "skill": 0.85, "style": "balanced", "pillars": true,
 		"kit": ["disparo_agua_basico", "embestida", "burbuja"], "rank": 3, "passive": "p_escudo_de_agua",
 		"blurb": "La campeona. No regala nada."},
 ]
 
 const FIRST_WIN_BONUS_BASE := 60
 const FIRST_WIN_BONUS_STEP := 20
+## Con el torneo ganado, cada victoria suma esto encima de la XP normal (25 + 15 = 40).
+const REPLAY_WIN_BONUS := 15
 
 
 static func count() -> int:
@@ -124,4 +126,6 @@ static func record_win(data: Dictionary, index: int) -> int:
 	if index == beaten(data) and index < RIVALS.size():
 		data.campaign.beaten = index + 1
 		return first_win_bonus(index)
+	if is_complete(data):
+		return REPLAY_WIN_BONUS
 	return 0

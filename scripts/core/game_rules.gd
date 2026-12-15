@@ -37,7 +37,8 @@ const ELASTIC_RESTITUTION: float = 1.0
 const ELASTIC_MIN_IMPULSE: float = 50.0
 
 const LEVEL_CAP_TIER_1: int = 10
-const XP_LOSS: int = 0
+## Perder también suma un poco (curva del 15/12, ver docs/PROGRESION.md).
+const XP_LOSS: int = 10
 const BASE_WIN_XP: int = 25
 const WIN_XP_PER_LEVEL_DIFF: int = 5
 const WIN_XP_MAX: int = 65
@@ -393,10 +394,12 @@ static func compute_wall_damage(impact_speed: float, shrink_steps: int = 0) -> i
 	return maxi(0, int(ceil(raw)))
 
 
+## Cada nivel pide 1,25 veces el anterior (125 para el 2, 745 para el 10; 3.224 en total).
+const XP_LEVEL_GROWTH: float = 1.25
+
+
 static func xp_required_for_level(level: int) -> int:
-	if level <= 1:
-		return int(round(100.0 * pow(1.5, 0.0)))
-	return int(round(100.0 * pow(1.5, float(level - 1))))
+	return int(round(100.0 * pow(XP_LEVEL_GROWTH, float(maxi(level, 1) - 1))))
 
 
 static func calculate_win_xp(your_level: int, opponent_level: int) -> int:

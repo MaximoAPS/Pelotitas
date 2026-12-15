@@ -283,8 +283,17 @@ func _spawn_player_from_data(data: Variant) -> Node:
 	player.set_multiplayer_authority(peer_id)
 	var el := int(d.get("element", 0))
 	_setup_loadout(player, el, d)
+	player.set_meta("level", int(d.get("level", 1)))
 	call_deferred("_after_networked_player_spawned", player)
 	return player
+
+
+## Nivel de la otra pelotita en un duelo online (antes quedaba el del último rival del torneo).
+func _online_rival_level() -> int:
+	for child in players_node.get_children():
+		if child is Player and child.get_multiplayer_authority() != Net.local_peer_id:
+			return int(child.get_meta("level", 1))
+	return int(Progression.selected_pelotita().get("level", 1))
 
 
 func _after_networked_player_spawned(player: Player) -> void:
@@ -656,6 +665,8 @@ func _on_duel_ended(winner_id: int) -> void:
 	Sfx.play("win" if won else "lose", 0.9, 0.0)
 	var before: Dictionary = Progression.selected_pelotita().duplicate(true)
 	var opp_level := int(Game.match_config.get("bot_level", 1))
+	if Net.is_networked():
+		opp_level = _online_rival_level()
 	var bonus := 0
 	var camp := int(Game.match_config.get("campaign_index", -1))
 	if won and camp >= 0 and not Net.is_networked():

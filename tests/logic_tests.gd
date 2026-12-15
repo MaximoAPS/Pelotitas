@@ -451,6 +451,18 @@ func _test_campaign(failures: Array[String]) -> void:
 	var done := {"level": 9, "campaign": {"beaten": 10}}
 	if int(Campaign.rival_stats(0, 9, true).level) != 9:
 		failures.append("after the tournament rivals should scale to player level")
+	if Campaign.record_win(done, 3) != Campaign.REPLAY_WIN_BONUS:
+		failures.append("after the tournament each win should add the replay bonus")
+	if GameRules.xp_required_for_level(2) != 125 or GameRules.xp_required_for_level(10) != 745:
+		failures.append("xp curve should grow x1.25 per level (125 to 745)")
+	if GameRules.XP_LOSS != 10:
+		failures.append("a loss should give 10 XP")
+	var prev := 0
+	for i in Campaign.count():
+		var lv := int(Campaign.rival(i).level)
+		if lv < prev:
+			failures.append("rival levels should not go down (%d)" % i)
+		prev = lv
 
 
 func _test_stat_passive(failures: Array[String]) -> void:
