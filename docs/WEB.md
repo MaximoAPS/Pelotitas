@@ -7,6 +7,13 @@ Pelotitas se juega en el navegador del celu o de la compu. Para jugar online con
 
 La partida en sí viaja directo entre los dos jugadores por WebRTC. El servidor no la ve y casi no hace trabajo.
 
+## Dónde está publicado
+
+- **Juego:** https://pelotitas.vercel.app (proyecto `pelotitas` en Vercel, desde la rama `web-build`).
+- **Servidor de salas:** `wss://pelotitas.maximo-pere92.workers.dev` (Worker `pelotitas` en Cloudflare, se despliega solo con cada push a `web-app`, carpeta `server/`).
+
+Para actualizar el juego: `tools/export_web.sh`, copiar `build/web/` a la rama `web-build` y hacer push; después redeployar en Vercel.
+
 ## Cómo funciona
 
 - Uno toca **Crear sala** y recibe un código de 5 números. Es el anfitrión y manda la partida, igual que antes en LAN.
