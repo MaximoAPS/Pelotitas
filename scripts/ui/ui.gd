@@ -128,6 +128,44 @@ func label(text: String, size: int = 30, color: Color = TEXT, title: bool = fals
 
 
 ## variant: "" normal, "PrimaryButton", "DangerButton", "GhostButton".
+## En la web con pantalla táctil el teclado del celular no se abre al tocar un
+## LineEdit: el navegador solo lo deja abrir dentro del toque y Godot lo pide un
+## instante después. Ahí usamos la caja de texto del navegador (prompt), que no
+## depende del toque. En PC y en Android nativo no hace nada.
+func touch_text_prompt(edit: LineEdit, title: String) -> void:
+	if not OS.has_feature("web") or not DisplayServer.is_touchscreen_available():
+		return
+	edit.focus_mode = Control.FOCUS_NONE
+	edit.gui_input.connect(func(e: InputEvent) -> void:
+		var released := false
+		var st := e as InputEventScreenTouch
+		var mb := e as InputEventMouseButton
+		if st and not st.pressed:
+			released = true
+		elif mb and mb.button_index == MOUSE_BUTTON_LEFT and not mb.pressed:
+			released = true
+		if not released:
+			return
+		edit.accept_event()
+		var now := Time.get_ticks_msec()
+		if now - int(edit.get_meta("_prompt_ms", 0)) < 600:
+			return
+		var js := "(function(){var r = window.prompt(%s, %s); return r === null ? '' : r;})()" % [
+			JSON.stringify(title), JSON.stringify(edit.text)]
+		var res = JavaScriptBridge.eval(js, true)
+		edit.set_meta("_prompt_ms", Time.get_ticks_msec())
+		if typeof(res) != TYPE_STRING:
+			return
+		var txt := String(res).strip_edges()
+		if txt.is_empty():
+			return
+		if edit.max_length > 0:
+			txt = txt.substr(0, edit.max_length)
+		edit.text = txt
+		edit.text_changed.emit(txt)
+	)
+
+
 func button(text: String, callback: Callable, variant: String = "", height: float = 92.0, font_size: int = 34) -> Button:
 	var b := Button.new()
 	b.text = text

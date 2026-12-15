@@ -55,6 +55,21 @@ var _mood_t: float = 0.0
 var mods: Dictionary = {}
 var _regen_acc: float = 0.0
 
+## Red: el dueño manda posición y velocidad 20 veces por segundo (ver
+## player_prefab.tscn). El otro jugador no salta de un envío al siguiente:
+## predice con la velocidad y se acerca suave a esa posición.
+const NET_SMOOTH: float = 18.0      # qué tan rápido alcanza la posición predicha
+const NET_SNAP_PX: float = 220.0    # más lejos que esto, salta de una
+const NET_MAX_PREDICT: float = 0.15 # segundos que predice sin envíos nuevos
+var net_pos: Vector2 = Vector2.ZERO:
+	set(value):
+		net_pos = value
+		_net_age = 0.0
+		_net_has = true
+var net_vel: Vector2 = Vector2.ZERO
+var _net_age: float = 0.0
+var _net_has: bool = false
+
 
 func _ready() -> void:
 	add_to_group("players")
@@ -187,6 +202,7 @@ func _controls_blocked() -> bool:
 func _physics_process(delta: float) -> void:
 	var is_dummy = _is_dummy()
 	if not is_dummy and Net.is_networked() and not Net.has_authority(self):
+		_follow_network(delta)
 		return
 	if not is_dummy:
 		_handle_input(delta)
@@ -198,6 +214,23 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	_handle_wall_collisions(pre_slide_velocity)
 	_handle_player_collisions()
+	if Net.is_networked() and not is_dummy:
+		net_pos = position
+		net_vel = velocity
+
+
+## Jugador remoto: predice dónde está con la última posición y velocidad
+## recibidas y se acerca suave, así 20 envíos por segundo no se ven a saltos.
+func _follow_network(delta: float) -> void:
+	if not _net_has:
+		return
+	_net_age += delta
+	var target := net_pos + net_vel * minf(_net_age, NET_MAX_PREDICT)
+	if position.distance_to(target) > NET_SNAP_PX:
+		position = target
+	else:
+		position = position.lerp(target, 1.0 - exp(-NET_SMOOTH * delta))
+	velocity = net_vel
 
 
 func _tick_regen(delta: float) -> void:

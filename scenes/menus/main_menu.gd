@@ -220,6 +220,7 @@ func _show_name_prompt(first_time: bool) -> void:
 	_name_edit.custom_minimum_size = Vector2(0, 90)
 	_name_edit.text_submitted.connect(func(_t: String) -> void: _save_name())
 	box.add_child(_name_edit)
+	Ui.touch_text_prompt(_name_edit, "¿Cómo te llamamos en la arena?")
 	box.add_child(Ui.button("¡Listo!", _save_name, "PrimaryButton", 100, 40))
 	_open_overlay(d[0], not first_time)
 

@@ -13,6 +13,8 @@ La partida en sí viaja directo entre los dos jugadores por WebRTC. El servidor 
 - **Servidor de salas:** `wss://pelotitas.maximo-pere92.workers.dev` (Worker `pelotitas` en Cloudflare, se despliega solo con cada push a `web-app`, carpeta `server/`).
 
 - **Relevo (TURN):** el Worker lo pide a Metered (plan gratis, sin tarjeta) con la app `METERED_APP` (en `server/wrangler.toml`, hoy `pelotitas`) y el secreto `METERED_API_KEY` (Settings → Variables and secrets), o a Cloudflare Realtime si tiene `TURN_KEY_ID` y `TURN_KEY_API_TOKEN` (Settings → Variables and secrets). Sin ninguno solo hay STUN y el duelo entre redes distintas (por ejemplo datos del celular contra wifi) no conecta.
+- **Consumo del relevo:** cada jugador manda posición y velocidad 20 veces por segundo y la vida solo cuando cambia (`player_prefab.tscn`); el otro lado predice con la velocidad y suaviza (`Player._follow_network`). Una partida de 3 minutos por el relevo gasta unos 2,5 a 5 MB.
+- **Teclado en el celular:** en la web táctil los campos de nombre usan la caja de texto del navegador (`Ui.touch_text_prompt`), porque el navegador no abre el teclado si el pedido no llega dentro del toque.
 - **Builds de vista previa:** en Cloudflare, Settings → Builds → Previews Base, la carpeta raíz también tiene que ser `/server`; si no, el check del PR falla.
 
 Para actualizar el juego: `tools/export_web.sh`, copiar `build/web/` a la rama `web-build` y hacer push; después redeployar en Vercel.

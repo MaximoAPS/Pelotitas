@@ -183,6 +183,7 @@ func _name_field(text: String) -> LineEdit:
 	e.custom_minimum_size = Vector2(0, 96)
 	e.add_theme_font_size_override("font_size", 40)
 	e.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	Ui.touch_text_prompt(e, "Nombre")
 	return e
 
 
