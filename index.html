@@ -94,7 +94,26 @@ body {
 <link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
 <link rel="manifest" href="index.manifest.json">
 
-	</head>
+	<script>
+(function () {
+	if (!('serviceWorker' in navigator)) return;
+	var t0 = Date.now();
+	navigator.serviceWorker.getRegistration().then(function (reg) {
+		if (!reg) return;
+		var apply = function (w) {
+			if (w && navigator.serviceWorker.controller && Date.now() - t0 < 10000) w.postMessage('update');
+		};
+		if (reg.waiting) { apply(reg.waiting); return; }
+		reg.addEventListener('updatefound', function () {
+			var w = reg.installing;
+			if (!w) return;
+			w.addEventListener('statechange', function () { if (w.state === 'installed') apply(w); });
+		});
+		reg.update();
+	}).catch(function () {});
+})();
+</script>
+</head>
 	<body>
 		<canvas id="canvas">
 			Your browser does not support the canvas tag.
@@ -112,7 +131,7 @@ body {
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":true,"fileSizes":{"index.pck":1498280,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":true,"fileSizes":{"index.pck":1504268,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
