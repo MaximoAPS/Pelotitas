@@ -5,8 +5,8 @@ extends Node
 const PIXELS_PER_METER: float = 200.0
 const PLAYER_COLLISION_RADIUS: float = 28.0
 const PROJECTILE_SPAWN_OFFSET: float = 42.0
-## Seconds from 0 to vmax with stick/WASD held (accel = vmax / this).
-const ACCEL_TIME_TO_MAX: float = 1.5
+## Seconds from 0 to vmax with stick/WASD held (accel = vmax / this). Was 1.5; 0.6 since 15/12 to steer better.
+const ACCEL_TIME_TO_MAX: float = 0.6
 ## Seconds to lose one vmax of extra speed after collision/ability (not stick).
 const OVERSPEED_SLOWDOWN_TIME: float = 1.5
 

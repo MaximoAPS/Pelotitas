@@ -107,6 +107,10 @@ func mod(key: String, default_value: float = 1.0) -> float:
 func _apply_drive(input_dir: Vector2, delta: float) -> void:
 	var max_speed := _max_speed_px()
 	var effective_accel := _acceleration(max_speed)
+	# Más rápido que vmax (después de un choque o un empujón): el stick empuja como antes,
+	# así el arranque ágil no frena ni estira los golpes contra pelotitas y paredes.
+	if velocity.length() > max_speed:
+		effective_accel = minf(effective_accel, GameRules.overspeed_decel(max_speed))
 	var had_input := input_dir.length() > 0.01
 	var dir := input_dir.normalized() if had_input else Vector2.ZERO
 	var a_net := GameRules.compose_drive_accel(velocity, dir, max_speed, effective_accel, GameRules.overspeed_decel(max_speed))

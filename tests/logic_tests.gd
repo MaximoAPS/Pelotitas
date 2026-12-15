@@ -201,10 +201,10 @@ func _test_level_up_xp(failures: Array[String]) -> void:
 
 
 func _test_accel_time(failures: Array[String]) -> void:
-	if not is_equal_approx(GameRules.ACCEL_TIME_TO_MAX, 1.5):
-		failures.append("ACCEL_TIME_TO_MAX should be 1.5s")
-	if not is_equal_approx(GameRules.acceleration_for(300.0), 200.0):
-		failures.append("acceleration_for(300) should be 200 px/s^2")
+	if not is_equal_approx(GameRules.ACCEL_TIME_TO_MAX, 0.6):
+		failures.append("ACCEL_TIME_TO_MAX should be 0.6s")
+	if not is_equal_approx(GameRules.acceleration_for(300.0), 500.0):
+		failures.append("acceleration_for(300) should be 500 px/s^2")
 	if not is_equal_approx(GameRules.OVERSPEED_SLOWDOWN_TIME, 1.5):
 		failures.append("OVERSPEED_SLOWDOWN_TIME should be 1.5s")
 	if not is_equal_approx(GameRules.overspeed_decel(300.0), 200.0):
