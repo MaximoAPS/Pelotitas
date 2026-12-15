@@ -5,6 +5,11 @@ name = "pelotitas"
 main = "server/worker.js"
 compatibility_date = "2025-06-01"
 
+# Relevo TURN de Metered: el nombre de la app no es secreto.
+# La clave va como secreto METERED_API_KEY en Cloudflare.
+[vars]
+METERED_APP = "pelotitas"
+
 [[durable_objects.bindings]]
 name = "LOBBY"
 class_name = "Lobby"
