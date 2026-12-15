@@ -12,6 +12,9 @@ La partida en sí viaja directo entre los dos jugadores por WebRTC. El servidor 
 - **Juego:** https://pelotitas.vercel.app (proyecto `pelotitas` en Vercel, desde la rama `web-build`).
 - **Servidor de salas:** `wss://pelotitas.maximo-pere92.workers.dev` (Worker `pelotitas` en Cloudflare, se despliega solo con cada push a `web-app`, carpeta `server/`).
 
+- **Relevo (TURN):** el Worker lo pide a Cloudflare Realtime si tiene los secretos `TURN_KEY_ID` y `TURN_KEY_API_TOKEN` (Settings → Variables and secrets). Sin ellos solo hay STUN y el duelo entre redes distintas, por ejemplo celular con datos contra wifi, no conecta.
+- **Builds de vista previa:** en Cloudflare, Settings → Builds → Previews Base, la carpeta raíz también tiene que ser `/server`; si no, el check del PR falla.
+
 Para actualizar el juego: `tools/export_web.sh`, copiar `build/web/` a la rama `web-build` y hacer push; después redeployar en Vercel.
 
 ## Cómo funciona
