@@ -360,10 +360,12 @@ static func dominant_element(weights: Dictionary) -> int:
 	return tied[randi() % tied.size()]
 
 
-static func compute_wall_damage(impact_speed: float, masa: float, shrink_steps: int = 0) -> int:
+## Solo depende de la velocidad del choque (desde 15/12 ya no multiplica por la masa propia:
+## la masa ya actúa haciendo más lentos los rebotes que recibís).
+static func compute_wall_damage(impact_speed: float, shrink_steps: int = 0) -> int:
 	if impact_speed <= WALL_DAMAGE_THRESHOLD:
 		return 0
-	var raw: float = (impact_speed - WALL_DAMAGE_THRESHOLD) * WALL_DAMAGE_MULTIPLIER * masa * wall_damage_scale(shrink_steps)
+	var raw: float = (impact_speed - WALL_DAMAGE_THRESHOLD) * WALL_DAMAGE_MULTIPLIER * wall_damage_scale(shrink_steps)
 	return maxi(0, int(ceil(raw)))
 
 

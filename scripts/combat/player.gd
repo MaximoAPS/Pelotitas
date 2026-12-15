@@ -305,6 +305,11 @@ func _handle_dummy_ai(delta: float) -> void:
 
 ## Daño acumulado por fuente (para balancear con tests/bot_match).
 static var damage_stats: Dictionary = {}
+## Daño recibido por esta pelotita, por fuente (para tests y balance).
+var damage_taken_by: Dictionary = {}
+## Choques contra pared que hicieron daño: cantidad y suma de velocidades.
+var wall_hits: int = 0
+var wall_speed_sum: float = 0.0
 
 
 func take_damage(amount: int, attacker_id: int = -1, impact: Vector2 = Vector2.ZERO, source: String = "") -> void:
@@ -322,6 +327,7 @@ func take_damage(amount: int, attacker_id: int = -1, impact: Vector2 = Vector2.Z
 	if not is_equal_approx(mult, 1.0):
 		amount = maxi(1, int(round(amount * mult)))
 	damage_stats[source] = int(damage_stats.get(source, 0)) + mini(amount, current_health)
+	damage_taken_by[source] = int(damage_taken_by.get(source, 0)) + mini(amount, current_health)
 	current_health = max(0, current_health - amount)
 	print("[Player] %s recibió %d de daño, vida: %d/%d" % [pelotita_id, amount, current_health, max_health])
 	if impact.length_squared() > 0.0001:
@@ -465,8 +471,10 @@ func _handle_wall_collisions(previous_velocity: Vector2) -> void:
 			if approaching and impact_speed > 90.0:
 				_wall_feedback(collision.get_position(), normal, impact_speed)
 			if approaching and impact_speed > GameRules.WALL_DAMAGE_THRESHOLD:
-				var wall_damage = GameRules.compute_wall_damage(impact_speed, masa, _wall_shrink_steps())
+				var wall_damage = GameRules.compute_wall_damage(impact_speed, _wall_shrink_steps())
 				if wall_damage > 0:
+					wall_hits += 1
+					wall_speed_sum += impact_speed
 					print("[Player] %s chocó contra pared a %.1f px/s → %d daño" % [pelotita_id, impact_speed, wall_damage])
 					take_damage(wall_damage, -1, Vector2.ZERO, "wall")
 			if approaching and loadout:

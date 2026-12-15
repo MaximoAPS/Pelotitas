@@ -248,11 +248,11 @@ func _test_room_code(failures: Array[String]) -> void:
 
 
 func _test_wall_and_shots(failures: Array[String]) -> void:
-	if GameRules.compute_wall_damage(200.0, 1.0) != 3:
+	if GameRules.compute_wall_damage(200.0) != 3:
 		failures.append("wall damage 200px/s masa1 should be 3 (+50% vs old 2)")
-	if GameRules.compute_wall_damage(100.0, 1.0) != 0:
+	if GameRules.compute_wall_damage(100.0) != 0:
 		failures.append("wall damage at threshold should be 0")
-	if GameRules.compute_wall_damage(200.0, 1.0, 5) != 6:
+	if GameRules.compute_wall_damage(200.0, 5) != 6:
 		failures.append("wall damage after 5 shrinks should double")
 	if GameRules.shrink_steps_for_time(0.0) != 0 or GameRules.shrink_steps_for_time(29.9) != 0:
 		failures.append("no shrink before 30s")
