@@ -1,7 +1,7 @@
 // Servidor de señalización para Cloudflare Workers (plan gratis).
 // Todas las salas viven en un único Durable Object llamado "lobby".
 // Desplegar: npx wrangler deploy   (ver docs/WEB.md)
-import { Hub, cloudflareIce, MAX_MESSAGE } from "./rooms.js";
+import { Hub, iceFromEnv, MAX_MESSAGE } from "./rooms.js";
 
 export default {
   async fetch(request, env) {
@@ -15,7 +15,7 @@ export default {
 
 export class Lobby {
   constructor(state, env) {
-    this.hub = new Hub(cloudflareIce(env.TURN_KEY_ID, env.TURN_KEY_API_TOKEN));
+    this.hub = new Hub(iceFromEnv(env));
   }
 
   async fetch() {

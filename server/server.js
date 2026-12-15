@@ -3,10 +3,10 @@
 // Variables opcionales para TURN de Cloudflare: TURN_KEY_ID y TURN_KEY_API_TOKEN.
 import http from "node:http";
 import { WebSocketServer } from "ws";
-import { Hub, cloudflareIce, MAX_MESSAGE } from "./rooms.js";
+import { Hub, iceFromEnv, MAX_MESSAGE } from "./rooms.js";
 
 const port = Number(process.env.PORT || 8787);
-const hub = new Hub(cloudflareIce(process.env.TURN_KEY_ID, process.env.TURN_KEY_API_TOKEN));
+const hub = new Hub(iceFromEnv(process.env));
 
 const server = http.createServer((req, res) => {
   res.writeHead(200, { "Content-Type": "text/plain" });

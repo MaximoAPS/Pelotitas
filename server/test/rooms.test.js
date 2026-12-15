@@ -75,3 +75,18 @@ test("las salas viejas se borran", async () => {
   assert.equal(hub.rooms.size, 0);
   assert.ok(a.closed);
 });
+
+test("Metered: pide credenciales con la app y la clave, y cae a STUN si falla", async () => {
+  const { meteredIce, DEFAULT_ICE } = await import("../rooms.js");
+  let url = "";
+  const ok = meteredIce("pelotitas", "k y", async (u) => {
+    url = u;
+    return { ok: true, json: async () => [{ urls: "turn:a:80", username: "u", credential: "c" }, { urls: ["turn:b:53", "turn:b:443"] }] };
+  });
+  const ice = await ok();
+  assert.equal(url, "https://pelotitas.metered.live/api/v1/turn/credentials?apiKey=k%20y");
+  assert.deepEqual(ice, [{ urls: ["turn:a:80"], username: "u", credential: "c" }, { urls: ["turn:b:443"] }]);
+  const bad = meteredIce("x", "y", async () => ({ ok: false, status: 401 }));
+  assert.deepEqual(await bad(), DEFAULT_ICE);
+  assert.deepEqual(await meteredIce("", "")(), DEFAULT_ICE);
+});

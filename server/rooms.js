@@ -187,3 +187,40 @@ export function cloudflareIce(keyId, token, fetchFn = fetch) {
     }
   };
 }
+
+/**
+ * Pide credenciales TURN a Metered (plan gratis, sin tarjeta) si hay app y
+ * clave; si no, solo STUN. Las guarda 1 h.
+ */
+export function meteredIce(app, apiKey, fetchFn = fetch) {
+  let cache = null;
+  let until = 0;
+  return async () => {
+    if (!app || !apiKey) return DEFAULT_ICE;
+    if (cache && Date.now() < until) return cache;
+    try {
+      const host = String(app).replace(/^https?:\/\//, "").replace(/\.metered\.live.*$/, "");
+      const res = await fetchFn(
+        `https://${host}.metered.live/api/v1/turn/credentials?apiKey=${encodeURIComponent(apiKey)}`,
+      );
+      if (!res.ok) throw new Error(`TURN ${res.status}`);
+      const data = await res.json();
+      const list = Array.isArray(data) ? data : data.iceServers || [];
+      cache = list.map((s) => ({
+        ...s,
+        urls: [].concat(s.urls).filter((u) => !/:53(\?|$)/.test(u)),
+      }));
+      until = Date.now() + 3600 * 1000;
+      return cache;
+    } catch (e) {
+      console.error("[signal] no pude pedir TURN a Metered:", e.message);
+      return DEFAULT_ICE;
+    }
+  };
+}
+
+/** Elige el relevo según las variables: Metered, Cloudflare o solo STUN. */
+export function iceFromEnv(env = {}) {
+  if (env.METERED_APP && env.METERED_API_KEY) return meteredIce(env.METERED_APP, env.METERED_API_KEY);
+  return cloudflareIce(env.TURN_KEY_ID, env.TURN_KEY_API_TOKEN);
+}
