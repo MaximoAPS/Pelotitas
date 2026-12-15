@@ -2,7 +2,8 @@ extends Node
 ## Duelos IA contra IA (sin pantalla) para comparar extras de vida y masa.
 ## Mismo elemento, stats, estilo y nivel de juego en los dos lados; solo cambia el extra.
 ## Cada partida alterna de qué lado va cada configuración.
-## Uso: godot --headless --path . --fixed-fps 60 res://tests/stat_duel.tscn -- N skill hpA,masaA hpB,masaB
+## Uso: godot --headless --path . --fixed-fps 60 res://tests/stat_duel.tscn -- N skill hpA,masaA hpB,masaB [especialA especialB]
+## Con especiales, los dos son de Aire con disparo + Embestida + esa activa (por ejemplo rafaga vendaval).
 
 var matches_total: int = 40
 var skill: float = 0.7
@@ -24,6 +25,9 @@ var wall_hits := [0, 0]
 var wall_speed := [0.0, 0.0]
 var dmg_total := [0, 0]
 var _ps: Array[Player] = []
+var special_a: String = ""
+var special_b: String = ""
+var dmg_by_source := [{}, {}]
 
 
 func _parse(s: String) -> Vector2:
@@ -41,6 +45,9 @@ func _ready() -> void:
 	skill = float(args[1])
 	cfg_a = _parse(args[2])
 	cfg_b = _parse(args[3])
+	if args.size() >= 6:
+		special_a = args[4]
+		special_b = args[5]
 	Game.duel_ended.connect(func(w): _ended = true; _winner = w)
 	_start_match()
 
@@ -57,6 +64,8 @@ func _start_match() -> void:
 	_elapsed = 0.0
 	Game.current_state = Game.GameState.MAIN_MENU
 	var el := (_match_index / 2) % 4
+	if not special_a.is_empty():
+		el = SkillCatalog.element_of(special_a)
 	_a_side = _match_index % 2
 	Game.match_config = {"bot_skill": skill, "bot_style": "balanced", "bot_element": el, "bot_name": "B"}
 	Game.start_duel(DueloPorVida.new())
@@ -70,6 +79,10 @@ func _start_match() -> void:
 	for p in _arena.get_node("Players").get_children():
 		if p is Player:
 			ps.append(p)
+	if not special_a.is_empty():
+		for i in 2:
+			var sp := special_a if i == _a_side else special_b
+			_arena._setup_loadout(ps[i], el, {"kit": {"loadout": [SkillCatalog.shot_id(el), SkillCatalog.DASH_ID, sp]}})
 	_apply(ps[_a_side], cfg_a)
 	_apply(ps[1 - _a_side], cfg_b)
 	_ps = [ps[_a_side], ps[1 - _a_side]]
@@ -88,6 +101,7 @@ func _physics_process(delta: float) -> void:
 			wall_speed[i] += p.wall_speed_sum
 			for k in p.damage_taken_by:
 				dmg_total[i] += int(p.damage_taken_by[k])
+				dmg_by_source[i][k] = int(dmg_by_source[i].get(k, 0)) + int(p.damage_taken_by[k])
 		if not _ended or _winner < 0:
 			draws += 1
 		elif _winner == _a_side:
@@ -101,6 +115,7 @@ func _physics_process(delta: float) -> void:
 			print("[StatDuel] RESULT A=%s B=%s n=%d winsA=%d winsB=%d draws=%d avg_t=%.1f" % [cfg_a, cfg_b, matches_total, wins_a, wins_b, draws, total_t / matches_total])
 			for i in 2:
 				print("[StatDuel] SIDE %s wall_dmg=%d wall_hits=%d avg_wall_speed=%.1f dmg_taken=%d" % ["AB"[i], wall_dmg[i], wall_hits[i], wall_speed[i] / maxf(wall_hits[i], 1), dmg_total[i]])
+				print("[StatDuel] SIDE %s dmg_by_source=%s" % ["AB"[i], dmg_by_source[i]])
 			get_tree().quit(0)
 		else:
 			call_deferred("_start_match")

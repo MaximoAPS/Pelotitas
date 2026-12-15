@@ -260,15 +260,11 @@ func equip_skill(pelotita_id: String, id: String, slot: int) -> bool:
 		if t != "passive":
 			return false
 		kit.passive = "" if kit.passive == id else id
-	elif slot == 0:
-		if t != "shot":
+	elif slot in [0, 1, 2]:
+		if not t in ["shot", "usable"]:
 			return false
-		kit.loadout[0] = id
-	elif slot in [1, 2]:
-		if t != "usable":
-			return false
-		var other := 3 - slot
-		if kit.loadout[other] == id:
+		var other: int = kit.loadout.find(id)
+		if other >= 0 and other != slot:
 			kit.loadout[other] = kit.loadout[slot]
 		kit.loadout[slot] = id
 	else:

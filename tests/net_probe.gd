@@ -35,6 +35,11 @@ func _ready() -> void:
 	Progression.pelotitas_data = {}
 	Progression.selected_id = ""
 	Progression.ensure_roster()
+	# Con un cuarto argumento, botones 2 y 3 llevan esas dos activas (ej. temblor,vendaval).
+	if args.size() > 3:
+		var data: Dictionary = Progression.pelotitas_data[Progression.selected_id]
+		var el := int(data.get("dominant_element", 0))
+		data.kit.loadout = [SkillCatalog.shot_id(el)] + Array(args[3].split(","))
 	# Quedamos colgados de la raíz para sobrevivir al cambio de escena a la arena.
 	get_tree().current_scene = null
 	Game.duel_ended.connect(_on_duel_ended)

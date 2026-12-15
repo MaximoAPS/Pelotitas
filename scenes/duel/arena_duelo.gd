@@ -564,14 +564,36 @@ func fire_projectile(caster: Player, ability: UsableAbility, pos: Vector2, dir: 
 	spawn_projectile(projectile)
 
 
-## Efecto del Temblor (el daño ya lo aplicó la habilidad).
-func quake_fx(origin: Vector2) -> void:
-	var pal := GameRules.element_palette(2)
-	Fx.ring(self, origin, pal[1], GameRules.QUAKE_RADIUS, 0.4, 12.0)
-	Fx.ring(self, origin, pal[0], GameRules.QUAKE_RADIUS * 0.7, 0.3, 8.0)
-	Fx.burst(self, origin, pal[0], 30, 480.0, 7.0, 0.5)
-	Fx.shake(self, 0.55)
-	Sfx.play("explode", 0.8)
+## Onda expansiva (Temblor y Vendaval): local o replicada por red, como los tiros.
+## data: radius, damage, push, cut, source, element.
+func fire_ring(caster: Player, data: Dictionary) -> void:
+	var d := data.duplicate()
+	d["owner_id"] = caster.get_multiplayer_authority()
+	d["ataque"] = caster.ataque
+	if Net.is_networked():
+		_spawn_ring_networked.rpc(caster.global_position, d)
+		return
+	_spawn_ring(caster.global_position, d, caster)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _spawn_ring_networked(origin: Vector2, data: Dictionary) -> void:
+	_spawn_ring(origin, data, null)
+
+
+func _spawn_ring(origin: Vector2, data: Dictionary, caster: Player) -> void:
+	var el := int(data.get("element", 2))
+	var pal := GameRules.element_palette(el)
+	data["color"] = pal[1]
+	data["source_player"] = caster
+	data["pillars"] = pillar_positions()
+	var ring := ShockRing.new()
+	projectiles_node.add_child(ring)
+	ring.setup(origin, data)
+	Fx.burst(self, origin, pal[0], 24, 480.0, 6.0, 0.45)
+	if el == 2:
+		Fx.shake(self, 0.55)
+		Sfx.play("explode", 0.8)
 
 
 func _update_hud() -> void:

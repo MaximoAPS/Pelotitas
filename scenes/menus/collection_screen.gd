@@ -410,7 +410,7 @@ func _fill_detail(data: Dictionary, kit: Dictionary) -> void:
 	var el := SkillCatalog.element_of(id)
 	var color: Color = GameRules.element_palette(el)[1] if el >= 0 else Color(0.8, 0.78, 1.0)
 	_detail.add_child(Ui.label(SkillCatalog.display_name(id), 42, Ui.TEXT, true))
-	var kind: String = {"shot": "Disparo (botón 1)", "usable": "Activable (botón 2 o 3)", "passive": "Pasiva"}.get(t, "")
+	var kind: String = {"shot": "Disparo", "usable": "Activable", "passive": "Pasiva"}.get(t, "")
 	var rank_txt := "" if rank == 0 else (tr(" · Nivel %d de %d") % [rank, max_rank] if max_rank > 1 else tr(" · Aprendida"))
 	_detail.add_child(Ui.label(tr(kind) + rank_txt, 26, color))
 	var desc := Ui.label(str(info.get("desc", "")), 28, Ui.TEXT)
@@ -440,13 +440,10 @@ func _fill_detail(data: Dictionary, kit: Dictionary) -> void:
 		row.add_theme_constant_override("separation", 12)
 		_detail.add_child(row)
 		match t:
-			"shot":
-				if kit.loadout[0] != id:
-					row.add_child(_equip_btn("Usar en botón 1", id, 0))
-			"usable":
-				for slot in [1, 2]:
+			"shot", "usable":
+				for slot in 3:
 					if kit.loadout[slot] != id:
-						row.add_child(_equip_btn(tr("Poner en botón %d") % (slot + 1), id, slot))
+						row.add_child(_equip_btn(tr("Botón %d") % (slot + 1), id, slot))
 			"passive":
 				row.add_child(_equip_btn("Quitar pasiva" if kit.passive == id else "Equipar pasiva", id, 3))
 

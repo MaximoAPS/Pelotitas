@@ -89,6 +89,19 @@ const QUAKE_PUSH: float = 560.0
 const GUST_SHOTS: int = 3
 const GUST_SPREAD: float = 0.24
 const GUST_DAMAGE: int = 9
+# Muros (Muro de roca, Muro de fuego): piezas pegadas, sin huecos.
+const WALL_PIECES: int = 5
+const WALL_PIECE_SIZE: float = 2.25  # radio 8 px × 2,25 = 18 px
+const WALL_PIECE_GAP: float = 36.0
+# Onda expansiva (Temblor y Vendaval): canaliza, crece como anillo, la cortan
+# los pilares y la debilitan los tiros que toca, por porción.
+const WAVE_CHANNEL_TIME: float = 0.25
+const RING_GROW_TIME: float = 0.3
+const RING_SECTORS: int = 16
+const RING_SECTOR_MASS: float = 1.0  # masa de tiro que anula una porción
+const RING_SHOT_SLOW: float = 0.5
+const QUAKE_SHOT_CUT: float = 0.3
+const GALE_SHOT_CUT: float = 0.6
 
 
 static func acceleration_for(max_speed: float) -> float:
@@ -458,6 +471,23 @@ static func duel_spawn_positions() -> Array[Vector2]:
 		Vector2(origin.x + inset_x, center_y),
 		Vector2(origin.x + size.x - inset_x, center_y),
 	]
+
+
+## true si el segmento a→b pasa por algún pilar (círculos de radio r).
+static func line_blocked(a: Vector2, b: Vector2, pillars: Array, r: float = PILLAR_RADIUS) -> bool:
+	var ab := b - a
+	var len2 := ab.length_squared()
+	for c in pillars:
+		var t := 0.0 if len2 < 0.0001 else clampf((Vector2(c) - a).dot(ab) / len2, 0.0, 1.0)
+		if (a + ab * t).distance_to(Vector2(c)) < r:
+			return true
+	return false
+
+
+## Porción del anillo (0..sectors-1) hacia la que apunta dir.
+static func ring_sector(dir: Vector2, sectors: int = RING_SECTORS) -> int:
+	var a := fposmod(dir.angle(), TAU)
+	return int(floor(a / TAU * sectors)) % sectors
 
 
 static func arena_pillars() -> Array[Vector2]:

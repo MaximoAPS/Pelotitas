@@ -23,6 +23,7 @@ func _ready() -> void:
 	_test_affinity_and_create(failures)
 	_test_pelotita_data_shape(failures)
 	_test_loadout_slots(failures)
+	_test_wave_geometry(failures)
 	_test_geometric_mean(failures)
 	_test_mode_registry_autoload(failures)
 	_test_element_enums(failures)
@@ -404,10 +405,18 @@ func _test_skill_tree_and_kit(failures: Array[String]) -> void:
 	kit = Progression.kit_of(data)
 	if kit.loadout[2] != second or kit.loadout[1] != SkillCatalog.STARTER_SPECIAL[el]:
 		failures.append("equipping into the other usable slot should swap: %s" % [kit.loadout])
-	if Progression.equip_skill(id, second, 0):
-		failures.append("a usable must not go into the shot slot")
+	if not Progression.equip_skill(id, second, 0):
+		failures.append("any button should accept a usable")
+	kit = Progression.kit_of(data)
+	if kit.loadout[0] != second or kit.loadout[2] != SkillCatalog.shot_id(el):
+		failures.append("moving a skill to button 1 should swap with the shot: %s" % [kit.loadout])
+	if Progression.equip_skill(id, SkillCatalog.DASH_ID, 0) and Progression.kit_of(data).loadout.count(SkillCatalog.DASH_ID) != 1:
+		failures.append("equip must not duplicate a skill")
 	var bad := SkillCatalog.sanitize_kit({"loadout": ["ola", "nope", "ola"], "passive": "embestida"}, 2)
-	if bad.loadout[0] != SkillCatalog.shot_id(2) or bad.loadout[1] == bad.loadout[2] or not bad.passive.is_empty():
+	var uniq := {}
+	for s in bad.loadout:
+		uniq[s] = true
+	if bad.loadout[0] != "ola" or uniq.size() != 3 or "nope" in bad.loadout or not bad.passive.is_empty():
 		failures.append("sanitize_kit should repair bad kits: %s" % [bad])
 	Progression.pelotitas_data.erase(id)
 	Progression.selected_id = prev_sel if Progression.pelotitas_data.has(prev_sel) else ""
@@ -474,3 +483,15 @@ func _test_i18n(failures: Array[String]) -> void:
 	if tr("Torneo") != "Torneo" or GameRules.element_label(0) != "Fuego":
 		failures.append("es should show the Spanish text")
 	TranslationServer.set_locale(before)
+
+
+func _test_wave_geometry(failures: Array[String]) -> void:
+	var pil: Array = [Vector2(100, 0)]
+	if not GameRules.line_blocked(Vector2.ZERO, Vector2(200, 0), pil, 50.0):
+		failures.append("a pillar in the middle should block the line")
+	if GameRules.line_blocked(Vector2.ZERO, Vector2(200, 100), pil, 30.0):
+		failures.append("a line passing beside the pillar should not be blocked")
+	if GameRules.line_blocked(Vector2.ZERO, Vector2(40, 0), pil, 50.0):
+		failures.append("a pillar beyond the target should not block")
+	if GameRules.ring_sector(Vector2.RIGHT) != 0 or GameRules.ring_sector(Vector2.LEFT) != GameRules.RING_SECTORS / 2:
+		failures.append("ring_sector should map right to 0 and left to the middle")

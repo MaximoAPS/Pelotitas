@@ -155,6 +155,7 @@ func _apply_aoe() -> void:
 		return
 	if Net.is_networked() and not Net.has_authority(self):
 		return
+	var pillars := _arena_pillars()
 	for node in get_tree().get_nodes_in_group("players"):
 		if not node is Player or _is_owner_player(node):
 			continue
@@ -163,10 +164,22 @@ func _apply_aoe() -> void:
 		var dist := away.length()
 		if dist > aoe_radius + GameRules.PLAYER_COLLISION_RADIUS:
 			continue
+		# Los pilares cortan la explosión: detrás de uno no llega.
+		if GameRules.line_blocked(global_position, p.global_position, pillars, GameRules.PILLAR_RADIUS - 4.0):
+			continue
 		var falloff := clampf(1.0 - dist / (aoe_radius * 1.4), 0.35, 1.0)
 		var dmg := int(round(GameRules.compute_shot_damage(aoe_damage, owner_ataque, p.defensa, 1.0, 1.0) * falloff))
 		var push := (away.normalized() if dist > 1.0 else direction) * 380.0 * falloff
 		p.take_damage(dmg, owner_id, push, "fireball_aoe")
+
+
+func _arena_pillars() -> Array:
+	var n: Node = get_parent()
+	while n != null:
+		if n.has_method("pillar_positions"):
+			return n.pillar_positions()
+		n = n.get_parent()
+	return []
 
 
 func _on_body_entered(body: Node2D) -> void:
@@ -295,6 +308,11 @@ func _same_side(other: Projectile) -> bool:
 
 func _sync_mass_visual() -> void:
 	var factor := sqrt(maxf(masa, 0.0) / maxf(masa_inicial, 0.01))
+	if stationary:
+		# Las piezas de muro no se achican (abrirían huecos): se van apagando.
+		scale = Vector2.ONE * size_mult
+		modulate.a = lerpf(0.35, 1.0, clampf(factor, 0.0, 1.0))
+		return
 	scale = Vector2.ONE * maxf(factor, 0.15) * size_mult
 
 

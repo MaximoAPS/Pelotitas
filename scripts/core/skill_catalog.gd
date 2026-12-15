@@ -147,14 +147,18 @@ static func sanitize_kit(kit: Variant, dominant: int) -> Dictionary:
 		return base
 	var out := {"loadout": [], "ranks": {}, "passive": ""}
 	var src: Array = kit.get("loadout", []) if kit.get("loadout", []) is Array else []
+	# Cualquier botón acepta un disparo o una activa, sin repetir.
 	for slot in 3:
 		var id := str(src[slot]) if slot < src.size() else ""
-		var ok := has(id) and (type_of(id) == "shot" if slot == 0 else type_of(id) == "usable")
-		if ok and id in out.loadout:
-			ok = false
-		out.loadout.append(id if ok else str(base.loadout[slot]))
-	if out.loadout[1] == out.loadout[2]:
-		out.loadout[2] = base.loadout[2] if base.loadout[2] != out.loadout[1] else base.loadout[1]
+		var ok: bool = has(id) and type_of(id) in ["shot", "usable"] and not id in out.loadout
+		out.loadout.append(id if ok else "")
+	for slot in 3:
+		if out.loadout[slot] != "":
+			continue
+		for fallback in base.loadout:
+			if not fallback in out.loadout:
+				out.loadout[slot] = fallback
+				break
 	var ranks: Dictionary = kit.get("ranks", {}) if kit.get("ranks", {}) is Dictionary else {}
 	for id in out.loadout:
 		out.ranks[id] = clampi(int(ranks.get(id, 1)), 1, MAX_RANK)
