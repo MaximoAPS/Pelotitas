@@ -9,3 +9,8 @@ class_name = "Lobby"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Lobby"]
+
+# Vistas previas de los PR (npx wrangler preview): cada una tiene su propio Lobby.
+[[previews.durable_objects.bindings]]
+name = "LOBBY"
+class_name = "Lobby"
