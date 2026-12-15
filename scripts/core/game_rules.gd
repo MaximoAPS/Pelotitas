@@ -62,7 +62,7 @@ const WALL_THICKNESS: float = 20.0
 ## Servidor de salas (señalización WebRTC) para jugar online. Cambialo por la
 ## dirección donde lo despliegues (ver docs/WEB.md). Se puede pisar con
 ## --signal=URL al lanzar el juego o con ?signal=URL en la versión web.
-const SIGNALING_URL: String = "wss://pelotitas-signal.maximo-pere92.workers.dev"
+const SIGNALING_URL: String = "wss://pelotitas.maximo-pere92.workers.dev"
 ## Dígitos del código de sala (tiene que coincidir con CODE_LEN en server/rooms.js).
 const ROOM_CODE_LEN: int = 5
 

@@ -29,10 +29,10 @@ npx wrangler login          # abre el navegador para entrar a tu cuenta
 npx wrangler deploy
 ```
 
-Al terminar muestra una dirección como `https://pelotitas-signal.TU-SUBDOMINIO.workers.dev`. La del juego es la misma con `wss://`:
+Al terminar muestra una dirección como `https://pelotitas.TU-SUBDOMINIO.workers.dev`. La del juego es la misma con `wss://`:
 
 ```
-wss://pelotitas-signal.TU-SUBDOMINIO.workers.dev
+wss://pelotitas.TU-SUBDOMINIO.workers.dev
 ```
 
 Usa un Durable Object (plan gratis: 100.000 pedidos por día). Una partida usa unos pocos.
@@ -61,7 +61,7 @@ cd server && npm install && npm test && npm start     # queda en ws://localhost:
 En `scripts/core/game_rules.gd`:
 
 ```gdscript
-const SIGNALING_URL: String = "wss://pelotitas-signal.TU-SUBDOMINIO.workers.dev"
+const SIGNALING_URL: String = "wss://pelotitas.TU-SUBDOMINIO.workers.dev"
 ```
 
 Para probar sin recompilar: en la web, `index.html?signal=wss://otra-direccion`; en el editor o en la PC, `--signal=ws://localhost:8787` después de `--`.
