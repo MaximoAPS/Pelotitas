@@ -109,7 +109,7 @@ func _apply_drive(input_dir: Vector2, delta: float) -> void:
 	var effective_accel := _acceleration(max_speed)
 	var had_input := input_dir.length() > 0.01
 	var dir := input_dir.normalized() if had_input else Vector2.ZERO
-	var a_net := GameRules.compose_drive_accel(velocity, dir, max_speed, effective_accel)
+	var a_net := GameRules.compose_drive_accel(velocity, dir, max_speed, effective_accel, GameRules.overspeed_decel(max_speed))
 	velocity += a_net * delta
 
 

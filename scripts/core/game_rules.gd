@@ -108,14 +108,17 @@ static func speed_friction(speed: float, max_speed: float, pad_accel: float) -> 
 
 ## a = a_pad (fixed mag, pad dir) + a_friction.
 ## Split a into parallel/perp to v. If |v| > vmax and a_parallel > 0, a_parallel *= 0.
-static func compose_drive_accel(current_velocity: Vector2, pad_dir: Vector2, max_speed: float, pad_accel: float) -> Vector2:
+## friction_accel: base del freno por encima de vmax (< 0 = usa pad_accel). Separarlo deja
+## cambiar el arranque sin que los empujones y choques se frenen distinto.
+static func compose_drive_accel(current_velocity: Vector2, pad_dir: Vector2, max_speed: float, pad_accel: float, friction_accel: float = -1.0) -> Vector2:
 	var a_pad := Vector2.ZERO
 	if pad_dir.length_squared() > 0.0001 and pad_accel > 0.0:
 		a_pad = pad_dir.normalized() * pad_accel
 	var speed := current_velocity.length()
 	var a_friction := Vector2.ZERO
 	if speed > 0.001:
-		a_friction = -(current_velocity / speed) * speed_friction(speed, max_speed, pad_accel)
+		var f_base := pad_accel if friction_accel < 0.0 else friction_accel
+		a_friction = -(current_velocity / speed) * speed_friction(speed, max_speed, f_base)
 	var a_total := a_pad + a_friction
 	if speed <= 0.001:
 		return a_total
