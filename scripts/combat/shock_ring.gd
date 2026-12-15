@@ -7,6 +7,7 @@ class_name ShockRing
 
 var owner_id: int = 1
 var source_player: Node = null
+var caster_masa: float = 1.0
 var max_radius: float = 260.0
 var damage_base: int = 0
 var owner_ataque: int = 10
@@ -27,6 +28,7 @@ func setup(origin: Vector2, data: Dictionary) -> ShockRing:
 	global_position = origin
 	owner_id = int(data.get("owner_id", 1))
 	source_player = data.get("source_player", null)
+	caster_masa = float(data.get("masa", 1.0))
 	max_radius = float(data.get("radius", 260.0))
 	damage_base = int(data.get("damage", 0))
 	owner_ataque = int(data.get("ataque", 10))
@@ -109,7 +111,7 @@ func _hit_players() -> void:
 		var dmg := int(round(GameRules.compute_shot_damage(damage_base, owner_ataque, p.defensa, 1.0, 1.0) * s))
 		var dirv := away.normalized() if dist > 1.0 else Vector2.RIGHT
 		print("[ShockRing] %s golpea a %s: %d de daño (porción %.2f)" % [source, p.pelotita_id, dmg, s])
-		p.take_damage(dmg, owner_id, dirv * push * s, source)
+		p.take_damage(dmg, owner_id, dirv * push * s, source, caster_masa)
 
 
 func _draw() -> void:

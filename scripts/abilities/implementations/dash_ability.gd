@@ -29,4 +29,7 @@ func on_collide_player(self_player, other_player) -> void:
 	_until = 0.0
 	var base := int(round(GameRules.DASH_RAM_DAMAGE * power() * self_player.mod("ram")))
 	var dmg := GameRules.compute_shot_damage(base, self_player.ataque, other_player.defensa, 1.0, 1.0)
+	# La Embestida es un choque: pega según las dos masas (de casi 0 al doble).
+	if GameRules.push_scales_with_mass:
+		dmg = maxi(1, int(round(dmg * GameRules.mass_push_factor(self_player.masa, other_player.masa))))
 	other_player.take_damage(dmg, self_player.get_combat_id(), Vector2.ZERO, "ram")

@@ -170,7 +170,7 @@ func _apply_aoe() -> void:
 		var falloff := clampf(1.0 - dist / (aoe_radius * 1.4), 0.35, 1.0)
 		var dmg := int(round(GameRules.compute_shot_damage(aoe_damage, owner_ataque, p.defensa, 1.0, 1.0) * falloff))
 		var push := (away.normalized() if dist > 1.0 else direction) * 380.0 * falloff
-		p.take_damage(dmg, owner_id, push, "fireball_aoe")
+		p.take_damage(dmg, owner_id, push, "fireball_aoe", masa_inicial)
 
 
 func _arena_pillars() -> Array:

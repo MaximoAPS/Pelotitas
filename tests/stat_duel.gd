@@ -40,6 +40,9 @@ func _ready() -> void:
 	Progression.pelotitas_data = {}
 	Progression.selected_id = ""
 	Progression.ensure_roster()
+	# Por defecto, las reglas del juego; STAT_PUSH_MASS=0 o STAT_SHOT_MASS=0 las apagan.
+	GameRules.push_scales_with_mass = OS.get_environment("STAT_PUSH_MASS") != "0"
+	GameRules.shot_mass_scales_with_owner = OS.get_environment("STAT_SHOT_MASS") != "0"
 	var args := OS.get_cmdline_user_args()
 	matches_total = int(args[0])
 	skill = float(args[1])
@@ -53,6 +56,12 @@ func _ready() -> void:
 
 
 func _apply(p: Player, c: Vector2) -> void:
+	if OS.has_environment("STAT_BASE_MASA"):
+		p.masa = float(OS.get_environment("STAT_BASE_MASA"))
+	if OS.has_environment("STAT_ATK"):
+		p.ataque = int(OS.get_environment("STAT_ATK"))
+		p.defensa = int(OS.get_environment("STAT_DEF"))
+		p.velocidad = float(OS.get_environment("STAT_VEL"))
 	p.max_health += int(c.x)
 	p.current_health = p.max_health
 	p.masa += c.y

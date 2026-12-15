@@ -269,8 +269,14 @@ func _test_wall_and_shots(failures: Array[String]) -> void:
 		failures.append("base HP should be 100")
 	if GameRules.max_health_from_bonus(GameRules.LEVELUP_HP * 10) != 200:
 		failures.append("10 HP rolls should double life to 200")
-	if not is_equal_approx(GameRules.DEFAULT_MASA + GameRules.LEVELUP_MASA * 10.0, 3.0):
-		failures.append("10 masa rolls should triple mass to 3")
+	if not is_equal_approx(GameRules.DEFAULT_MASA + GameRules.LEVELUP_MASA * 10.0, 5.0):
+		failures.append("10 masa rolls should take mass to 5")
+	if not is_equal_approx(GameRules.mass_push_factor(1.0, 1.0), 1.0):
+		failures.append("equal masses should push with factor 1")
+	if not (GameRules.mass_push_factor(3.0, 1.0) > 1.0 and GameRules.mass_push_factor(3.0, 1.0) < 2.0):
+		failures.append("heavier pusher should push more, capped at double")
+	if not (GameRules.mass_push_factor(1.0, 3.0) < 1.0 and GameRules.mass_push_factor(1.0, 3.0) > 0.0):
+		failures.append("lighter pusher should push less")
 	if GameRules.shot_speed_mult(3) <= GameRules.shot_speed_mult(0):
 		failures.append("viento should be faster than fuego")
 	if not is_equal_approx(GameRules.shot_speed_mult(0), 1.5):

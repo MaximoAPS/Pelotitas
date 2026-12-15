@@ -312,10 +312,10 @@ var wall_hits: int = 0
 var wall_speed_sum: float = 0.0
 
 
-func take_damage(amount: int, attacker_id: int = -1, impact: Vector2 = Vector2.ZERO, source: String = "") -> void:
+func take_damage(amount: int, attacker_id: int = -1, impact: Vector2 = Vector2.ZERO, source: String = "", push_masa: float = 0.0) -> void:
 	var is_dummy = _is_dummy()
 	if not is_dummy and Net.is_networked() and not Net.has_authority(self):
-		rpc_take_damage.rpc_id(get_multiplayer_authority(), amount, attacker_id, impact, source)
+		rpc_take_damage.rpc_id(get_multiplayer_authority(), amount, attacker_id, impact, source, push_masa)
 		return
 	# En red un golpe del rival puede llegar justo después de terminar la pelea;
 	# con el resultado ya decidido no cuenta, así los dos ven la misma vida final.
@@ -331,6 +331,10 @@ func take_damage(amount: int, attacker_id: int = -1, impact: Vector2 = Vector2.Z
 	current_health = max(0, current_health - amount)
 	print("[Player] %s recibió %d de daño, vida: %d/%d" % [pelotita_id, amount, current_health, max_health])
 	if impact.length_squared() > 0.0001:
+		# Un empujón que no es choque elástico (explosión, onda) compara la masa de
+		# quien empuja con la tuya, como un choque: de casi 0 al doble.
+		if GameRules.push_scales_with_mass and push_masa > 0.0:
+			impact *= GameRules.mass_push_factor(push_masa, masa)
 		velocity += impact
 
 
@@ -353,8 +357,8 @@ func _damage_feedback(amount: int) -> void:
 
 
 @rpc("any_peer", "reliable")
-func rpc_take_damage(amount: int, attacker_id: int, impact: Vector2, source: String = "") -> void:
-	take_damage(amount, attacker_id, impact, source)
+func rpc_take_damage(amount: int, attacker_id: int, impact: Vector2, source: String = "", push_masa: float = 0.0) -> void:
+	take_damage(amount, attacker_id, impact, source, push_masa)
 
 
 func heal(amount: int) -> void:

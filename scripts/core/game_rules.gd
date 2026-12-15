@@ -47,8 +47,13 @@ const CREATE_STAT_BASE: int = 50
 const CREATE_STAT_BONUS: int = 10
 const LEVELUP_STAT_POINTS: int = 10
 const LEVELUP_HP: int = 10
-const LEVELUP_MASA: float = 0.2
+const LEVELUP_MASA: float = 0.4
 const DEFAULT_MASA: float = 1.0
+## La masa cuenta como en un choque: empujones de ondas y explosiones y el daño de
+## la Embestida comparan las dos masas (mass_push_factor). Se puede apagar para simular.
+static var push_scales_with_mass: bool = true
+## La masa de tus tiros crece con tu propia masa (el daño no, solo empuje y choques).
+static var shot_mass_scales_with_owner: bool = true
 
 const SHRINK_INTERVAL: float = 30.0
 const SHRINK_AREA_STEP: float = 0.10
@@ -166,6 +171,11 @@ static func speed_m_s_from_stat(velocidad: float, geometric_mean: float) -> floa
 	return maxf(velocidad, 0.01) / maxf(geometric_mean, 0.01)
 
 
+## Factor de un choque elástico para quien recibe: 2·m_a/(m_a+m_b). Vale 1 con masas iguales.
+static func mass_push_factor(m_attacker: float, m_target: float) -> float:
+	return 2.0 * maxf(m_attacker, 0.01) / (maxf(m_attacker, 0.01) + maxf(m_target, 0.01))
+
+
 static func compute_combat_damage(ataque: int, defensa: int) -> int:
 	return maxi(1, int(round(float(ataque) - float(defensa) * 0.5)))
 
@@ -217,7 +227,8 @@ static func max_health_from_bonus(bonus_hp: int) -> int:
 	return HP_BASE + maxi(bonus_hp, 0)
 
 
-## +10 HP o +0.2 masa. 10 rolls (create + 9 levels) → doble HP o triple masa.
+## +10 HP o +0.4 masa. 10 rolls (create + 9 levels) → doble HP o masa 5.
+## Con 0.4 de masa queda parejo con +10 de vida (simulado el 15/12, ver docs/BALANCE_MASA.md).
 static func apply_vitality_roll(data: Dictionary) -> String:
 	if randi() % 2 == 0:
 		data["bonus_hp"] = int(data.get("bonus_hp", 0)) + LEVELUP_HP

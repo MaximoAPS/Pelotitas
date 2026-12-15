@@ -18,3 +18,37 @@ rm -rf build/web
 mkdir -p build/web
 "$GODOT" --headless --path . --export-release "Web" build/web/index.html
 echo "Listo: build/web/ ($(du -sh build/web | cut -f1))"
+
+# Actualización: el service worker de Godot sirve el juego desde la caché y una versión
+# nueva queda esperando hasta cerrar todas las ventanas. Este script, al abrir la página,
+# activa enseguida una versión nueva que ya esté descargada y recarga (solo en los primeros
+# segundos, para no cortar una partida); si llega más tarde, se activa al abrir de nuevo.
+python3 - build/web/index.html <<'PY'
+import sys
+p = sys.argv[1]
+s = open(p, encoding="utf-8").read()
+snippet = """<script>
+(function () {
+	if (!('serviceWorker' in navigator)) return;
+	var t0 = Date.now();
+	navigator.serviceWorker.getRegistration().then(function (reg) {
+		if (!reg) return;
+		var apply = function (w) {
+			if (w && navigator.serviceWorker.controller && Date.now() - t0 < 10000) w.postMessage('update');
+		};
+		if (reg.waiting) { apply(reg.waiting); return; }
+		reg.addEventListener('updatefound', function () {
+			var w = reg.installing;
+			if (!w) return;
+			w.addEventListener('statechange', function () { if (w.state === 'installed') apply(w); });
+		});
+		reg.update();
+	}).catch(function () {});
+})();
+</script>
+"""
+if "reg.waiting" not in s:
+	s = s.replace("</head>", snippet + "</head>", 1)
+	open(p, "w", encoding="utf-8").write(s)
+	print("Agregué el aviso de actualización a index.html")
+PY

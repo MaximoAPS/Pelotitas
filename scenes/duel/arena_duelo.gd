@@ -555,6 +555,8 @@ func spawn_projectile(projectile: Projectile) -> void:
 
 ## Punto único para disparar: local o replicado por red.
 func fire_projectile(caster: Player, ability: UsableAbility, pos: Vector2, dir: Vector2, el: int, d: int, masa: float, speed_px: float, kind: int, extra: Dictionary = {}) -> void:
+	if GameRules.shot_mass_scales_with_owner and caster != null:
+		masa *= caster.masa / GameRules.DEFAULT_MASA
 	if Net.is_networked():
 		_spawn_projectile_networked.rpc(pos, dir, caster.get_multiplayer_authority(), caster.ataque, el, d, masa, speed_px, kind, extra)
 		return
@@ -570,6 +572,7 @@ func fire_ring(caster: Player, data: Dictionary) -> void:
 	var d := data.duplicate()
 	d["owner_id"] = caster.get_multiplayer_authority()
 	d["ataque"] = caster.ataque
+	d["masa"] = caster.masa
 	if Net.is_networked():
 		_spawn_ring_networked.rpc(caster.global_position, d)
 		return
