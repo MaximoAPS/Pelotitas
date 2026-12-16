@@ -2,14 +2,23 @@ extends UsableAbility
 class_name ElementalSpecial
 ## Activables de tier 2 (botones 2 y 3). El efecto sale de ui_icon:
 ## Fuego: fireball (explota en área), firewall (5 llamas quietas pegadas), embers (abanico corto).
-## Agua: wave (atraviesa y empuja), whirl (2 gotas que te orbitan), bubble (lenta, persigue, empuja).
+## Agua: wave (atraviesa y empuja), whirl (2 gotas que te orbitan), bounce (Rebote: rebota en
+##   paredes y obstáculos), puddle (Charco: el rival resbala y los golpes lo empujan más).
 ## Tierra: quake (onda alrededor tuyo), rockwall (5 rocas pegadas que frenan tiros), boulder (roca enorme).
-## Aire: gust (3 tiros rápidos), tornado (persigue), gale (soplo que frena tiros y empuja).
-## El rango multiplica daño y empuje con power().
+## Aire: current (Corriente: sale lenta y acelera de golpe), tornado (persigue),
+##   vortex (Remolino: quieto, atrae a la pelotita rival y se traga sus tiros).
+## El rango multiplica daño y empuje con power(); en los campos, el tamaño y la duración.
 
-const GALE_RADIUS := 260.0
-const GALE_PUSH := 640.0
-const GALE_DAMAGE := 6
+const BOUNCES := 3
+const CURRENT_SLOW := 0.25
+const CURRENT_FAST := 2.4
+const CURRENT_DELAY := 0.65
+const VORTEX_AHEAD := 300.0
+const VORTEX_RADIUS := 240.0
+const VORTEX_LIFE := 3.0
+const PUDDLE_AHEAD := 230.0
+const PUDDLE_RADIUS := 150.0
+const PUDDLE_LIFE := 5.0
 
 
 func execute(caster, aim_direction: Vector2) -> void:  # caster is Player type
@@ -42,9 +51,13 @@ func execute(caster, aim_direction: Vector2) -> void:  # caster is Player type
 			for i in 2:
 				_shoot(caster, dir, _d(10, p), 2.0, 120.0 * 4.0, Projectile.Kind.SHOT,
 					{"orbit": 120.0, "spin": 4.0, "phase": dir.angle() + PI * i, "life": 4.0, "pierce": true, "size": 1.3, "steer": 0.0})
-		"bubble":
-			_shoot(caster, dir, _d(20, p), 2.5, base_speed * 0.45, Projectile.Kind.SHOT,
-				{"steer": 0.35, "life": 4.5, "size": 1.8, "push": 1.6 * p, "look": "bubble"})
+		"bounce":
+			_shoot(caster, dir, _d(15, p), 1.4, base_speed * 0.95, Projectile.Kind.SHOT,
+				{"bounces": BOUNCES, "life": 3.5, "size": 1.3, "steer": 0.0, "look": "bubble"})
+		"puddle":
+			var r := PUDDLE_RADIUS * (0.85 + 0.15 * p)
+			_place(caster, dir, PUDDLE_AHEAD, {"field": "puddle", "field_radius": r, "life": PUDDLE_LIFE,
+				"size": r / 30.0, "look": "puddle"})
 		"quake":
 			_wave(caster, {"radius": GameRules.QUAKE_RADIUS, "damage": _d(GameRules.QUAKE_DAMAGE, p),
 				"push": GameRules.QUAKE_PUSH * p, "cut": GameRules.QUAKE_SHOT_CUT, "source": "quake", "element": el})
@@ -54,17 +67,16 @@ func execute(caster, aim_direction: Vector2) -> void:  # caster is Player type
 		"boulder":
 			_shoot(caster, dir, _d(18, p), 4.0, base_speed * 0.5, Projectile.Kind.SHOT,
 				{"life": 3.0, "size": 2.2, "pierce": true, "push": 1.5 * p, "look": "rock", "steer": 0.0})
-		"gust":
-			var n := GameRules.GUST_SHOTS
-			for i in n:
-				var a := (float(i) - (n - 1) * 0.5) * GameRules.GUST_SPREAD
-				_shoot(caster, dir.rotated(a), _d(GameRules.GUST_DAMAGE, p), 0.6, base_speed, Projectile.Kind.SHOT, {})
+		"current":
+			_shoot(caster, dir, _d(16, p), 1.3, base_speed * CURRENT_SLOW, Projectile.Kind.SHOT,
+				{"burst_at": CURRENT_DELAY, "burst_speed": base_speed * CURRENT_FAST, "life": 2.6, "steer": 0.0,
+				"push": 1.2 * p, "look": "current"})
 		"tornado":
 			_shoot(caster, dir, _d(14, p), 1.5, base_speed * 0.6, Projectile.Kind.SHOT,
 				{"steer": 0.4, "life": 3.5, "pierce": true, "size": 1.6, "push": 1.3 * p, "look": "tornado"})
-		"gale":
-			_wave(caster, {"radius": GALE_RADIUS, "damage": _d(GALE_DAMAGE, p),
-				"push": GALE_PUSH * p, "cut": GameRules.GALE_SHOT_CUT, "source": "gale", "element": el})
+		"vortex":
+			_place(caster, dir, VORTEX_AHEAD, {"field": "vortex", "field_radius": VORTEX_RADIUS,
+				"field_force": Projectile.VORTEX_PULL * p, "life": VORTEX_LIFE * (0.85 + 0.15 * p), "size": 2.0, "look": "vortex"})
 		_:
 			push_warning("[ElementalSpecial] efecto desconocido: %s" % ui_icon)
 			return
@@ -83,6 +95,18 @@ func _shoot(caster, dir: Vector2, d: int, masa: float, speed_px: float, kind: in
 	if extra.has("orbit"):
 		pos = caster.global_position + Vector2.from_angle(float(extra.phase)) * float(extra.orbit)
 	arena.fire_projectile(caster, self, pos, dir, int(element), d, masa, speed_px, kind, extra)
+
+
+## Campo quieto (Remolino, Charco) a `ahead` px delante, dentro del campo de juego.
+func _place(caster, dir: Vector2, ahead: float, extra: Dictionary) -> void:
+	var arena = caster.find_arena()
+	if arena == null:
+		return
+	var shrink: int = Game.active_mode.shrink_steps if Game.active_mode else 0
+	var rect := GameRules.arena_rect_at(shrink).grow(-GameRules.WALL_THICKNESS - 40.0)
+	var pos: Vector2 = caster.global_position + dir * ahead
+	pos = Vector2(clampf(pos.x, rect.position.x, rect.end.x), clampf(pos.y, rect.position.y, rect.end.y))
+	arena.fire_projectile(caster, self, pos, dir, int(element), 0, 0.1, 0.0, Projectile.Kind.SHOT, extra)
 
 
 ## Fila de objetos quietos perpendicular a la mirada, a `ahead` px delante.

@@ -24,7 +24,7 @@ const SPECIALS := [
 	preload("res://resources/abilities/especial_fuego.tres"),
 	preload("res://resources/abilities/especial_agua.tres"),
 	preload("res://resources/abilities/especial_tierra.tres"),
-	preload("res://resources/abilities/especial_viento.tres"),
+	preload("res://resources/abilities/viento_corriente.tres"),
 ]
 const PROJECTILE_SCENE := preload("res://scenes/combat/projectile_elemental.tscn")
 const FLOOR_SHADER := preload("res://assets/shaders/arena_floor.gdshader")

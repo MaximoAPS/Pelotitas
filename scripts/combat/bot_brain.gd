@@ -7,7 +7,8 @@ class_name BotBrain
 ## - El rival la atrae o la repele según sus habilidades listas: con una de corto alcance
 ##   lista se acerca; con todo recargando o solo tiros de lejos, toma distancia.
 ## - Gira alrededor tuyo y cambia de sentido de a ratos.
-## - En niveles altos tus tiros la repelen (los esquiva) y los choca con los suyos.
+## - Tus tiros la repelen, con más fuerza a más nivel. Desde DEFEND_FROM choca o frena
+##   los que no llega a esquivar.
 ## Puntería: el error baja y la anticipación sube con el nivel de juego (skill).
 ## skill 0.0 = novato, 1.0 = campeón. style sesga la distancia: "brawler" más cerca, "sniper" más lejos.
 
@@ -32,14 +33,21 @@ var _charging_t: float = 0.0
 var _rng := RandomNumberGenerator.new()
 
 ## Velocidad de cada habilidad relativa al tiro del elemento (para apuntar adelantado).
-const SPEED_MULT := {"shot": 1.0, "fireball": 0.75, "embers": 1.1, "wave": 1.1, "bubble": 0.45,
-	"boulder": 0.5, "gust": 1.0, "tornado": 0.6}
+const SPEED_MULT := {"shot": 1.0, "fireball": 0.75, "embers": 1.1, "wave": 1.1, "bounce": 0.95,
+	"boulder": 0.5, "current": 1.5, "tornado": 0.6}
 ## Las que persiguen solas: se apuntan directo.
-const CHASERS := ["bubble", "tornado"]
+const CHASERS := ["tornado"]
+## Campos que se ponen delante tuyo, a cierta distancia: se tiran cuando el rival está ahí.
+const PLACED := {"vortex": 300.0, "puddle": 230.0}
 ## Las que salen alrededor suyo: no necesitan línea libre.
-const AROUND := ["quake", "gale", "whirl"]
+const AROUND := ["quake", "whirl", "vortex", "puddle"]
+## Desde qué nivel de juego (skill) empieza a defenderse chocando o frenando tus tiros.
+## Aun así solo lo hace con tiros que no llega a esquivar moviéndose.
+const DEFEND_FROM := 0.55
+## Desde qué nivel usa la Embestida para esquivar un tiro que no llega a esquivar.
+const DASH_DODGE_FROM := 0.75
 ## Tiros que sirven para chocar un tiro que viene.
-const COUNTERS := ["shot", "gust", "fireball", "boulder", "wave"]
+const COUNTERS := ["shot", "current", "fireball", "boulder", "wave", "bounce"]
 
 
 func _init(p_skill: float = 0.5, p_style: String = "balanced") -> void:
@@ -58,9 +66,19 @@ func preferred_distance() -> float:
 	return _desired
 
 
-## Cuánto la repelen tus tiros: casi nada en los niveles bajos, fuerte en los altos.
+## Cuánto la repelen tus tiros: crece de a poco con el nivel (casi nada en el primer rival).
 func dodge_weight() -> float:
-	return clampf((skill - 0.3) / 0.5, 0.0, 1.0)
+	return 2.6 * pow(skill, 1.6)
+
+
+## Cuánto pesan las demás fuerzas (acercarse o alejarse, girar): crecen de a poco con el nivel.
+func push_scale() -> float:
+	return lerpf(0.5, 1.0, skill)
+
+
+## Probabilidad de defenderse de un tiro que no llega a esquivar (0 antes de DEFEND_FROM).
+func defend_chance() -> float:
+	return clampf((skill - DEFEND_FROM) / 0.35, 0.0, 1.0) * 0.9
 
 
 ## Error de puntería en radianes: baja con el nivel.
@@ -148,7 +166,7 @@ func _forces(me: Player, seen: Vector2, threats: Array) -> Vector2:
 	var f := Vector2.ZERO
 	# Atracción o repulsión hacia el rival, como un resorte alrededor de la distancia buscada.
 	var spring := clampf((dist - _desired) / maxf(_desired, 1.0), -1.0, 1.0)
-	f += dir_t * spring * 1.3
+	f += dir_t * spring * 1.3 * push_scale()
 	# Giro alrededor del rival; cambia de sentido de a ratos o si el giro la lleva a la pared.
 	if _orbit_t <= 0.0:
 		_orbit_t = _rng.randf_range(1.2, 3.2)
@@ -158,16 +176,15 @@ func _forces(me: Player, seen: Vector2, threats: Array) -> Vector2:
 	if _near_wall(p + tangent * 160.0, rect, 90.0):
 		_orbit_sign = -_orbit_sign
 		tangent = -tangent
-	f += tangent * lerpf(0.4, 0.75, skill)
+	f += tangent * 0.75 * push_scale()
 	# Repulsión de paredes y obstáculos.
 	f += _wall_force(me, rect)
 	# Repulsión de tus tiros (más fuerte con el nivel).
 	var w := dodge_weight()
-	if w > 0.0:
-		for t in threats:
-			var away: Vector2 = t.side
-			var strength: float = (1.0 - float(t.time)) * (1.0 - float(t.miss) / float(t.radius))
-			f += away * strength * w * 2.6
+	for t in threats:
+		var away: Vector2 = t.side
+		var strength: float = (1.0 - float(t.time)) * (1.0 - float(t.miss) / float(t.radius))
+		f += away * strength * w
 	if f.length() > 1.0:
 		f = f.normalized()
 	return f
@@ -203,7 +220,7 @@ func _wall_force(me: Player, rect: Rect2) -> Vector2:
 		var d := len - c.z - GameRules.PLAYER_COLLISION_RADIUS
 		if d < m:
 			out += away / len * pow(1.0 - maxf(d, 0.0) / m, 2.0) * (1.8 if is_hot else 1.2)
-	return out * lerpf(1.3, 2.4, skill)
+	return out * lerpf(1.0, 2.4, skill)
 
 
 ## Tiros rivales que la van a tocar pronto: [{proj, time, miss, radius, side}].
@@ -235,7 +252,10 @@ func _threats(me: Player) -> Array:
 		if miss > radius:
 			continue
 		var side := miss_v / miss if miss > 1.0 else v.normalized().orthogonal() * _orbit_sign
-		out.append({"proj": pr, "time": t, "miss": miss, "radius": radius, "side": side})
+		# Difícil de esquivar: no llega a salir del camino moviéndose antes de que llegue.
+		var max_speed := maxf(me.speed_m_s * GameRules.PIXELS_PER_METER * me.mod("vmax"), 1.0)
+		var hard := t < (radius - miss) / max_speed + reaction_time()
+		out.append({"proj": pr, "time": t, "miss": miss, "radius": radius, "side": side, "hard": hard})
 	out.sort_custom(func(a, b): return a.time < b.time)
 	return out
 
@@ -248,9 +268,14 @@ func _decide_fire(me: Player, seen: Vector2, threats: Array) -> Array:
 	var dash = null
 	if me.loadout.usable_abilities.size() > Loadout.DASH_SLOT:
 		dash = me.loadout.usable_abilities[Loadout.DASH_SLOT]
-	# 1) Defensa: frenar o chocar el tiro que viene (desde un nivel medio).
-	if not threats.is_empty() and _counter_cd <= 0.0 and _rng.randf() < clampf((skill - 0.45) * 2.0, 0.0, 0.9):
-		var th: Dictionary = threats[0]
+	# 1) Defensa: frenar o chocar un tiro que no llega a esquivar (desde DEFEND_FROM).
+	var hard_th := {}
+	for th0 in threats:
+		if th0.hard:
+			hard_th = th0
+			break
+	if not hard_th.is_empty() and _counter_cd <= 0.0 and _rng.randf() < defend_chance():
+		var th: Dictionary = hard_th
 		var pr: Projectile = th.proj
 		if is_instance_valid(pr):
 			var shot := _defend(me, pr, float(th.time))
@@ -258,7 +283,7 @@ func _decide_fire(me: Player, seen: Vector2, threats: Array) -> Array:
 			if not shot.is_empty():
 				return [shot]
 			# Sin con qué frenarlo: en niveles altos lo esquiva con la Embestida.
-			if dash != null and dash.can_use() and skill > 0.7 and float(th.time) < 0.35:
+			if dash != null and dash.can_use() and skill >= DASH_DODGE_FROM:
 				_dash_cd = 1.0
 				return [[Loadout.DASH_SLOT, th.side]]
 	# 2) Embestida: si estás cerca de la pared y alineado, te carga para estrellarte.
@@ -288,6 +313,12 @@ func _decide_fire(me: Player, seen: Vector2, threats: Array) -> Array:
 		var score: float = 1.0 - dist / maxf(ab.bot_range, 1.0) * 0.5 + _rng.randf() * 0.6
 		if icon in ["rockwall", "firewall"]:
 			score -= 0.4
+		if PLACED.has(icon):
+			# Remolino y Charco: solo si el rival está cerca de donde caen.
+			if absf(dist - float(PLACED[icon])) > 150.0:
+				continue
+			if icon == "puddle" and _near_wall(seen, GameRules.arena_rect_at(_shrink()), 220.0):
+				score += 0.5
 		if score > best_score:
 			best_score = score
 			best = i
@@ -324,13 +355,15 @@ func _defend(me: Player, pr: Projectile, t: float) -> Array:
 		if ab == null or not ab.can_use():
 			continue
 		var icon: String = ab.ui_icon
-		if icon in ["gale", "quake"] and t < 0.45:
+		if icon == "quake" and t < 0.45:
 			return [i, from_dir]
 		if icon == "whirl" and t < 0.6:
 			return [i, from_dir]
+		if icon == "vortex" and t > 0.25:
+			return [i, from_dir]
 		if icon in ["rockwall", "firewall"] and t > 0.2:
 			return [i, from_dir]
-		if icon in COUNTERS and skill >= 0.55:
+		if icon in COUNTERS:
 			var m := float(ab.shot_masa)
 			if m > counter_mass:
 				counter_mass = m

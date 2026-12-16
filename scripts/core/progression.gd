@@ -198,6 +198,17 @@ func _fill_defaults(data: Dictionary) -> void:
 		data["name"] = ["Fueguito", "Gotita", "Piedrita", "Brisita"][clampi(el, 0, 3)]
 	if not data.has("wins"):
 		data["wins"] = 0
+	# Habilidades que cambiaron de nombre: se llevan el rango y el lugar en los botones.
+	for old in SkillCatalog.RENAMED:
+		var new_id: String = SkillCatalog.RENAMED[old]
+		if data.ranks.has(old):
+			data.ranks[new_id] = maxi(int(data.ranks.get(new_id, 0)), int(data.ranks[old]))
+			data.ranks.erase(old)
+		var lo = data.kit.get("loadout", [])
+		if lo is Array:
+			for i in lo.size():
+				if str(lo[i]) == old:
+					lo[i] = new_id
 	if not data.has("losses"):
 		data["losses"] = 0
 	if not data.get("campaign") is Dictionary:

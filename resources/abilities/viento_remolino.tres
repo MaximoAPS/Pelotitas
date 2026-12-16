@@ -4,10 +4,10 @@
 
 [resource]
 script = ExtResource("1")
-ability_id = "burbuja"
-ability_name = "Burbuja"
-element = 1
-description = "Burbuja lenta y pesada que persigue al rival."
-cooldown = 6.0
-ui_icon = "bubble"
-bot_range = 1000.0
+ability_id = "remolino"
+ability_name = "Remolino"
+element = 3
+description = "Remolino quieto delante tuyo: atrae a la pelotita rival y se traga sus tiros."
+cooldown = 7.0
+ui_icon = "vortex"
+bot_range = 520.0

@@ -819,6 +819,27 @@ msgstr "Ram recharges 35% faster."
 msgid "Embestida"
 msgstr "Ram"
 
+msgid "Rebote"
+msgstr "Bounce"
+
+msgid "Corriente"
+msgstr "Current"
+
+msgid "Charco"
+msgstr "Puddle"
+
+msgid "Tiro que rebota tres veces en paredes y obstáculos."
+msgstr "A shot that bounces three times off walls and obstacles."
+
+msgid "Sale muy lenta y de golpe acelera a mucha velocidad."
+msgstr "Starts very slow, then suddenly speeds up a lot."
+
+msgid "Remolino quieto delante tuyo: atrae a la pelotita rival y se traga sus tiros."
+msgstr "A still whirlwind in front of you: it pulls the rival ball in and swallows its shots."
+
+msgid "Charco delante tuyo: el rival resbala encima y los golpes lo empujan más."
+msgstr "A puddle in front of you: the rival slides on it and hits push it further."
+
 msgid "Salto de velocidad. Si chocás al rival en plena carga, le pegás."
 msgstr "Burst of speed. Hit the rival mid-charge to damage them."
 

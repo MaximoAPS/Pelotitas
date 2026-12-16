@@ -92,9 +92,13 @@ func _ready() -> void:
 
 
 func _acceleration(max_speed: float) -> float:
-	if aceleracion > 0.0:
-		return aceleracion
-	return GameRules.acceleration_for(max_speed)
+	var a := aceleracion if aceleracion > 0.0 else GameRules.acceleration_for(max_speed)
+	return a * (Projectile.PUDDLE_ACCEL if puddle_t > 0.0 else 1.0)
+
+
+## Encima de un Charco rival los golpes empujan más.
+func impact_mult() -> float:
+	return Projectile.PUDDLE_IMPACT if puddle_t > 0.0 else 1.0
 
 
 func _max_speed_px() -> float:
@@ -111,11 +115,12 @@ func _apply_drive(input_dir: Vector2, delta: float) -> void:
 	var effective_accel := _acceleration(max_speed)
 	# Más rápido que vmax (después de un choque o un empujón): el stick empuja como antes,
 	# así el arranque ágil no frena ni estira los golpes contra pelotitas y paredes.
+	var slow_down := GameRules.overspeed_decel(max_speed) * (Projectile.PUDDLE_ACCEL if puddle_t > 0.0 else 1.0)
 	if velocity.length() > max_speed:
-		effective_accel = minf(effective_accel, GameRules.overspeed_decel(max_speed))
+		effective_accel = minf(effective_accel, slow_down)
 	var had_input := input_dir.length() > 0.01
 	var dir := input_dir.normalized() if had_input else Vector2.ZERO
-	var a_net := GameRules.compose_drive_accel(velocity, dir, max_speed, effective_accel, GameRules.overspeed_decel(max_speed))
+	var a_net := GameRules.compose_drive_accel(velocity, dir, max_speed, effective_accel, slow_down)
 	velocity += a_net * delta
 
 
@@ -206,6 +211,7 @@ func _controls_blocked() -> bool:
 
 
 func _physics_process(delta: float) -> void:
+	puddle_t = maxf(0.0, puddle_t - delta)
 	var is_dummy = _is_dummy()
 	if not is_dummy and Net.is_networked() and not Net.has_authority(self):
 		_follow_network(delta)
@@ -314,6 +320,8 @@ static var damage_stats: Dictionary = {}
 var damage_taken_by: Dictionary = {}
 ## Choques contra pared que hicieron daño: cantidad y suma de velocidades.
 var wall_hits: int = 0
+## Segundos que le quedan encima de un Charco rival (lo renueva el charco cada cuadro).
+var puddle_t: float = 0.0
 var wall_speed_sum: float = 0.0
 
 
@@ -340,7 +348,7 @@ func take_damage(amount: int, attacker_id: int = -1, impact: Vector2 = Vector2.Z
 		# quien empuja con la tuya, como un choque: de casi 0 al doble.
 		if GameRules.push_scales_with_mass and push_masa > 0.0:
 			impact *= GameRules.mass_push_factor(push_masa, masa)
-		velocity += impact
+		velocity += impact * impact_mult()
 
 
 ## Respuesta visual/sonora a un golpe (local; el número flota sobre la pelotita).
@@ -562,9 +570,9 @@ func _apply_elastic_collision(other: Player, collision: KinematicCollision2D) ->
 	if other._pre_slide_frame != Engine.get_physics_frames():
 		other_pre = other.velocity
 	var deltas := GameRules.elastic_deltas(pre_slide_velocity, masa, other_pre, other.masa, normal, rebote_jugador, rebote_min_impulse)
-	velocity += deltas.a
+	velocity += deltas.a * impact_mult()
 	_bump_feedback(other, normal, (pre_slide_velocity - other_pre).length())
-	var other_delta: Vector2 = deltas.b
+	var other_delta: Vector2 = deltas.b * other.impact_mult()
 	if Net.is_offline() or Net.has_authority(other):
 		other.velocity += other_delta
 	else:

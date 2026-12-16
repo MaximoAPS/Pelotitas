@@ -385,8 +385,8 @@ func _test_skill_tree_and_kit(failures: Array[String]) -> void:
 	for id in SkillCatalog.SKILLS:
 		usables += 1 if SkillCatalog.type_of(id) == "usable" else 0
 		passives += 1 if SkillCatalog.type_of(id) == "passive" else 0
-	if usables != 13 or passives != 12:
-		failures.append("expected 12 elemental usables + Embestida and 12 passives, got %d/%d" % [usables, passives])
+	if usables != 14 or passives != 12:
+		failures.append("expected 13 elemental usables (Charco is the extra one) + Embestida and 12 passives, got %d/%d" % [usables, passives])
 	var id := "kit_probe"
 	var prev_sel := Progression.selected_id
 	var data: Dictionary = Progression.create_pelotita(id)
@@ -432,6 +432,12 @@ func _test_skill_tree_and_kit(failures: Array[String]) -> void:
 		uniq[s] = true
 	if bad.loadout[0] != "ola" or uniq.size() != 3 or "nope" in bad.loadout or not bad.passive.is_empty():
 		failures.append("sanitize_kit should repair bad kits: %s" % [bad])
+	# Habilidades que cambiaron de nombre: rango y botón pasan a la nueva.
+	var renamed := {"dominant_element": 3, "ranks": {"disparo_viento_basico": 2, "rafaga": 3, "vendaval": 1},
+		"kit": {"loadout": ["disparo_viento_basico", "rafaga", "vendaval"], "passive": ""}}
+	Progression._fill_defaults(renamed)
+	if int(renamed.ranks.get("corriente", 0)) != 3 or renamed.ranks.has("rafaga") or renamed.kit.loadout != ["disparo_viento_basico", "corriente", "remolino"]:
+		failures.append("renamed skills should migrate: %s" % [renamed])
 	Progression.pelotitas_data.erase(id)
 	Progression.selected_id = prev_sel if Progression.pelotitas_data.has(prev_sel) else ""
 	Progression.ensure_roster()
