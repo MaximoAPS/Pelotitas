@@ -83,9 +83,9 @@ const DASH_SPEED_MULT: float = 2.4
 const DASH_WINDOW: float = 0.45
 const DASH_RAM_DAMAGE: int = 12
 ## Botón 3: especial de cada elemento.
-const FIREBALL_RADIUS: float = 120.0
-const FIREBALL_AOE_DAMAGE: int = 16
-const FIREBALL_HIT_DAMAGE: int = 12
+const FIREBALL_RADIUS: float = 90.0
+const FIREBALL_AOE_DAMAGE: int = 18
+const FIREBALL_HIT_DAMAGE: int = 15
 const WAVE_LIFETIME: float = 0.85
 const WAVE_DAMAGE: int = 14
 const WAVE_MASA: float = 3.0

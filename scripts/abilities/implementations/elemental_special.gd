@@ -22,9 +22,9 @@ const PUDDLE_RADIUS := 150.0
 const PUDDLE_LIFE := 5.0
 const MINES := 3
 const MINE_GAP := 160.0
-const MINE_FUSE := 1.2
-const MINE_RADIUS := 95.0
-const MINE_DAMAGE := 11
+const MINE_FUSE := 1.6
+const MINE_RADIUS := 150.0
+const MINE_DAMAGE := 8
 
 
 func execute(caster, aim_direction: Vector2) -> void:  # caster is Player type
