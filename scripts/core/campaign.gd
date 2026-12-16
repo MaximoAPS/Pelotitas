@@ -6,16 +6,16 @@ class_name Campaign
 
 const RIVALS := [
 	{"name": "Chispa", "element": 0, "level": 1, "skill": 0.22, "style": "balanced", "field": "abierto",
-		"kit": ["disparo_fuego_basico", "embestida", "bola_de_fuego"], "rank": 1, "passive": "",
+		"kit": ["disparo_fuego_basico", "bola_de_fuego", ""], "rank": 1, "passive": "",
 		"blurb": "Recién empieza, igual que vos. Dispara mucho y apunta poco."},
 	{"name": "Gota", "element": 1, "level": 1, "skill": 0.3, "style": "sniper", "field": "abierto",
-		"kit": ["disparo_agua_basico", "embestida", "ola"], "rank": 1, "passive": "",
+		"kit": ["disparo_agua_basico", "ola", ""], "rank": 1, "passive": "",
 		"blurb": "Prefiere la distancia. Sus tiros doblan un poco hacia vos."},
 	{"name": "Canto Rodado", "element": 2, "level": 2, "skill": 0.36, "style": "brawler", "field": "pilares",
-		"kit": ["disparo_tierra_basico", "embestida", "temblor"], "rank": 1, "passive": "",
+		"kit": ["disparo_tierra_basico", "temblor", ""], "rank": 1, "passive": "",
 		"blurb": "Pesado y directo: te busca para chocarte contra la pared."},
 	{"name": "Brisa", "element": 3, "level": 3, "skill": 0.42, "style": "sniper", "field": "pilares_centro",
-		"kit": ["disparo_viento_basico", "embestida", "rafaga"], "rank": 2, "passive": "",
+		"kit": ["disparo_viento_basico", "rafaga", "tornado"], "rank": 2, "passive": "",
 		"blurb": "Rapidísima. Si te quedás quieto, te llena de tiros."},
 	{"name": "Brasa", "element": 0, "level": 3, "skill": 0.48, "style": "brawler", "field": "pilares",
 		"kit": ["disparo_fuego_basico", "brasas", "bola_de_fuego"], "rank": 2, "passive": "p_ascuas",
@@ -33,11 +33,11 @@ const RIVALS := [
 		"kit": ["disparo_fuego_basico", "muro_de_fuego", "bola_de_fuego"], "rank": 3, "passive": "p_piel_ardiente",
 		"blurb": "Cierra el paso con llamas. Chocarlo quema."},
 	{"name": "Tormenta", "element": 1, "level": 7, "skill": 0.85, "style": "balanced", "field": "pilares",
-		"kit": ["disparo_agua_basico", "embestida", "burbuja"], "rank": 3, "passive": "p_escudo_de_agua",
+		"kit": ["disparo_agua_basico", "ola", "burbuja"], "rank": 3, "passive": "p_escudo_de_agua",
 		"blurb": "La campeona. No regala nada."},
 	# Segundo torneo: se abre al ganar el primero. Mezclan dos elementos, todo a rango 3 y siempre con pasiva.
 	{"name": "Vapor", "element": 1, "element2": 0, "level": 7, "skill": 0.86, "style": "balanced", "field": "pilares_6", "cup": 2,
-		"kit": ["disparo_agua_basico", "bola_de_fuego", "embestida"], "rank": 3, "passive": "p_marea",
+		"kit": ["disparo_agua_basico", "bola_de_fuego", "torbellino"], "rank": 3, "passive": "p_marea",
 		"blurb": "Agua que hierve: te moja de lejos y explota de cerca."},
 	{"name": "Barro", "element": 2, "element2": 1, "level": 7, "skill": 0.87, "style": "brawler", "field": "laberinto", "cup": 2,
 		"kit": ["disparo_tierra_basico", "ola", "muro_de_tierra"], "rank": 3, "passive": "p_raices",
@@ -46,7 +46,7 @@ const RIVALS := [
 		"kit": ["disparo_viento_basico", "torbellino", "tornado"], "rank": 3, "passive": "p_velocidad_del_viento",
 		"blurb": "En el pasillo sus tornados no te dejan escapar."},
 	{"name": "Géiser", "element": 0, "element2": 1, "level": 8, "skill": 0.89, "style": "brawler", "field": "movil", "cup": 2,
-		"kit": ["disparo_fuego_basico", "ola", "embestida"], "rank": 3, "passive": "p_escudo_de_agua",
+		"kit": ["disparo_fuego_basico", "ola", "muro_de_fuego"], "rank": 3, "passive": "p_escudo_de_agua",
 		"blurb": "Sale disparado entre los pilares que giran."},
 	{"name": "Magma", "element": 0, "element2": 2, "level": 9, "skill": 0.9, "style": "brawler", "field": "peligroso_muro", "cup": 2,
 		"kit": ["disparo_fuego_basico", "roca", "muro_de_fuego"], "rank": 3, "passive": "p_piel_ardiente",
@@ -158,8 +158,9 @@ static func rival_kit(index: int) -> Dictionary:
 	var r := rival(index)
 	var ranks := {}
 	for id in r.kit:
-		ranks[id] = int(r.rank)
-	return {"loadout": r.kit.duplicate(), "ranks": ranks, "passive": r.passive}
+		if id != "":
+			ranks[id] = int(r.rank)
+	return {"loadout": r.kit.duplicate(), "ranks": ranks, "passive": r.passive, "dash_rank": int(r.rank)}
 
 
 ## Llena Game.match_config para pelear contra el rival `index`.

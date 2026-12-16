@@ -11,7 +11,7 @@ var _arena: Node = null
 var _elapsed: float = 0.0
 var _ended: bool = false
 var _winner: int = -2
-var _uses := [0, 0, 0]
+var _uses := [0, 0, 0, 0]
 var _seen: Dictionary = {}
 ## Con "kits" como 3er argumento, cada partida usa los kits de los rivales del torneo.
 var use_kits: bool = false
@@ -88,7 +88,7 @@ func _physics_process(delta: float) -> void:
 	_elapsed += delta
 	for p in _arena.get_node("Players").get_children():
 		if p is Player and p.loadout:
-			for i in 3:
+			for i in p.loadout.usable_abilities.size():
 				var ab = p.loadout.usable_abilities[i]
 				if ab and ab.last_use_time > 0.0 and _seen.get(ab.get_instance_id(), -1.0) != ab.last_use_time:
 					_seen[ab.get_instance_id()] = ab.last_use_time
@@ -126,11 +126,12 @@ func _finish() -> void:
 	for r in results:
 		total_t += r.t
 	print("[BotMatch] Duración media: %.1fs" % (total_t / maxf(results.size(), 1)))
-	print("[BotMatch] Usos por botón (1, 2, 3): %s" % [_uses])
+	print("[BotMatch] Usos por botón (1, 2, 3, Embestida): %s" % [_uses])
 	print("[BotMatch] Usos por habilidad: %s" % [_by_skill])
 	for el in 4:
 		print("[BotMatch] %s: %d de %d ganadas" % [GameRules.element_label(el), _wins_by_el[el], _games_by_el[el]])
-	if _uses[0] == 0 or _uses[1] == 0 or _uses[2] == 0:
+	# El botón 3 empieza vacío en los kits iniciales; se exige el 1, el 2 y la Embestida.
+	if _uses[0] == 0 or _uses[1] == 0 or _uses[3] == 0:
 		failures += 1
 		print("[BotMatch] FAIL: algún botón nunca se usó")
 	print("[BotMatch] Done. %d partidas, fallas: %d" % [results.size(), failures])

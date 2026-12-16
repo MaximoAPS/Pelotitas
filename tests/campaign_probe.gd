@@ -2,6 +2,7 @@ extends Node
 ## Torneo IA contra IA: tu pelotita (nivel dado, puntos gastados en su elemento) contra un rival del torneo.
 ## Uso: godot --headless --path . --fixed-fps 60 res://tests/campaign_probe.tscn -- N rival nivel skill_jugador
 ## skill_jugador = -1 usa el mismo nivel de juego que el rival.
+## PROBE_PLAYER_AI=legacy y PROBE_RIVAL_AI=legacy usan la IA anterior en cada lado.
 
 var n := 20
 var rival := 0
@@ -42,7 +43,7 @@ func _make_player() -> Dictionary:
 	var plan := [shot, sp, pas, shot, sp]
 	for id in plan:
 		Progression.upgrade_skill("probe", id)
-	d.kit = {"loadout": [shot, SkillCatalog.DASH_ID, sp], "passive": pas if Progression.skill_rank(d, pas) > 0 else ""}
+	d.kit = {"loadout": [shot, sp, ""], "passive": pas if Progression.skill_rank(d, pas) > 0 else ""}
 	if OS.get_environment("PROBE_PLAYER_2SP") == "1":
 		var other := ""
 		for id in SkillCatalog.tree(el):
@@ -66,9 +67,6 @@ func _start() -> void:
 	if OS.has_environment("PROBE_RANK"):
 		for id in mc.bot_kit.ranks:
 			mc.bot_kit.ranks[id] = int(OS.get_environment("PROBE_RANK"))
-	if OS.get_environment("PROBE_RIVAL_DASH") == "1":
-		mc.bot_kit.loadout[1] = SkillCatalog.DASH_ID
-		mc.bot_kit.ranks[SkillCatalog.DASH_ID] = mc.bot_kit.ranks.values()[0]
 	if OS.has_environment("PROBE_FIELD"):
 		mc.field = OS.get_environment("PROBE_FIELD")
 	if OS.get_environment("PROBE_NOPASSIVE") == "1":
@@ -80,7 +78,18 @@ func _start() -> void:
 	add_child(_arena)
 	var p1: Player = _arena.get_node("Players/Player1")
 	p1.set_meta("is_dummy", true)
-	p1.brain = BotBrain.new(pskill, "balanced")
+	# PROBE_PLAYER_AI / PROBE_RIVAL_AI = legacy usa la IA anterior (para comparar la dificultad).
+	p1.brain = _brain(OS.get_environment("PROBE_PLAYER_AI"), pskill, "balanced")
+	for p in _arena.get_node("Players").get_children():
+		if p != p1 and p is Player:
+			var r := Campaign.rival(rival)
+			p.brain = _brain(OS.get_environment("PROBE_RIVAL_AI"), float(r.skill), str(r.style))
+
+
+func _brain(kind: String, skill: float, style: String):
+	if kind == "legacy":
+		return LegacyBotBrain.new(skill, style)
+	return BotBrain.new(skill, style)
 
 
 func _physics_process(delta: float) -> void:

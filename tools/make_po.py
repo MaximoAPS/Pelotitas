@@ -136,6 +136,8 @@ EN = {
         "Their level, skills and tournament progress will be lost. This can't be undone. To confirm, type their name.",
     "Borrar para siempre": "Delete forever",
     "Embestida (neutral): se sube con puntos de tu elemento.": "Ram (neutral): upgrade it with points of your element.",
+    "Embestida (neutral): tiene su propio botón y se sube con puntos de tu elemento.": "Ram (neutral): it has its own button and you upgrade it with points of your element.",
+    "Tiene su propio botón, entre el 2 y el 3.": "It has its own button, between 2 and 3.",
     "Tus botones": "Your buttons",
     "Puntos:": "Points:",
     "Botón 1": "Button 1",

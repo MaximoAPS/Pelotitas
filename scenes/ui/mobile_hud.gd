@@ -1,7 +1,8 @@
 extends CanvasLayer
 ## HUD del duelo (móvil, apaisado):
 ## - Palanca flotante: tocá en cualquier lugar de la mitad izquierda y arrastrá.
-## - 3 botones redondos a la derecha: tocar = tiro automático al rival; mantener y arrastrar = apuntar.
+## - 3 botones redondos a la derecha y la Embestida en su propio botón, entre el 2 y el 3:
+##   tocar = tiro automático al rival; mantener y arrastrar = apuntar.
 ## - Arriba: tu vida (izquierda) y la del rival (derecha). Al centro, el reloj: siempre visible, más grande en los últimos 30 s.
 
 const BAR_W := 560.0
@@ -41,9 +42,9 @@ func _ready() -> void:
 	_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_overlay.draw.connect(_draw_overlay)
 	add_child(_overlay)
-	for i in 3:
+	for i in 4:
 		var b := AbilityButton.new()
-		b.name = "Ability%d" % (i + 1)
+		b.name = "Ability%d" % (i + 1) if i < 3 else "Dash"
 		b.visible = false
 		add_child(b)
 		_buttons.append(b)
@@ -62,9 +63,10 @@ func _layout() -> void:
 	_move_zone.position = Vector2(0, 110)
 	_move_zone.size = Vector2(s.x * 0.45, s.y - 110)
 	var main_c := Vector2(s.x - 210, s.y - 200)
-	var centers := [main_c, main_c + Vector2(-265, 55), main_c + Vector2(-25, -265)]
-	var radii := [105.0, 74.0, 74.0]
-	for i in 3:
+	# Botón 1 grande; el 2 a la izquierda, el 3 arriba y la Embestida en diagonal entre los dos.
+	var centers := [main_c, main_c + Vector2(-265, 55), main_c + Vector2(-25, -265), main_c + Vector2(-215, -175)]
+	var radii := [105.0, 74.0, 74.0, 62.0]
+	for i in 4:
 		_buttons[i].radius = radii[i]
 		_buttons[i].setup(_buttons[i].slot, _buttons[i].icon, _buttons[i].tint, _buttons[i].label_text, radii[i])
 		_buttons[i].position = centers[i] - Vector2.ONE * radii[i]
@@ -73,7 +75,7 @@ func _layout() -> void:
 
 ## Muestra solo los botones de slots con habilidad equipada.
 func sync_ability_buttons(loadout) -> void:
-	for i in 3:
+	for i in 4:
 		var ab = loadout.usable_abilities[i] if loadout != null else null
 		_buttons[i].visible = ab != null
 		if ab != null:
@@ -84,7 +86,7 @@ func sync_ability_buttons(loadout) -> void:
 func update_cooldowns(loadout) -> void:
 	if loadout == null:
 		return
-	for i in 3:
+	for i in 4:
 		var ab = loadout.usable_abilities[i]
 		if ab != null:
 			_buttons[i].set_cooldown(ab.get_cooldown_remaining(), ab.effective_cooldown())

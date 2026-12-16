@@ -50,7 +50,7 @@ var pre_slide_velocity: Vector2 = Vector2.ZERO
 var _pre_slide_frame: int = -1
 var _aim_hint: Line2D
 ## IA del rival (null = jugador humano o dummy quieto).
-var brain: BotBrain = null
+var brain = null  # BotBrain (o LegacyBotBrain en las simulaciones)
 var visual: BallVisual
 var _mood_t: float = 0.0
 ## Modificadores de la pasiva equipada (ver StatPassive).
@@ -278,6 +278,9 @@ func _handle_input(delta: float) -> void:
 			loadout.use_ability(1, fire_dir)
 		if Input.is_action_just_pressed("ability_3"):
 			loadout.use_ability(2, fire_dir)
+		if Input.is_action_just_pressed("ability_dash"):
+			var dash_dir: Vector2 = input_dir if input_dir.length_squared() > 0.01 else fire_dir
+			loadout.use_ability(Loadout.DASH_SLOT, dash_dir.normalized())
 	_rmb_held = rmb
 
 

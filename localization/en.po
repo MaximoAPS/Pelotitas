@@ -366,6 +366,12 @@ msgstr "Delete forever"
 msgid "Embestida (neutral): se sube con puntos de tu elemento."
 msgstr "Ram (neutral): upgrade it with points of your element."
 
+msgid "Embestida (neutral): tiene su propio botón y se sube con puntos de tu elemento."
+msgstr "Ram (neutral): it has its own button and you upgrade it with points of your element."
+
+msgid "Tiene su propio botón, entre el 2 y el 3."
+msgstr "It has its own button, between 2 and 3."
+
 msgid "Tus botones"
 msgstr "Your buttons"
 

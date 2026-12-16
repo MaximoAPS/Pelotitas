@@ -12,6 +12,8 @@ class_name SkillCatalog
 const MAX_RANK := 3
 const NEUTRAL := -1
 const DASH_ID := "embestida"
+## La Embestida tiene su propio botón (entre el 2 y el 3): no ocupa ninguno de los 3 lugares.
+const DASH_SLOT := 3
 
 ## id → datos. type: "shot", "usable" o "passive". unlock: {id, rank} requisito.
 const SKILLS := {
@@ -130,14 +132,15 @@ static func innate(dominant: int) -> Dictionary:
 	return {shot_id(dominant): 1, DASH_ID: 1, STARTER_SPECIAL[clampi(dominant, 0, 3)]: 1}
 
 
-## Kit armado para jugar: 3 botones, rangos y pasiva (vacía = ninguna).
+## Kit armado para jugar: 3 botones (vacío = sin habilidad), rangos, Embestida y pasiva (vacía = ninguna).
 static func default_kit(dominant: int, rank: int = 1) -> Dictionary:
 	var el := clampi(dominant, 0, 3)
-	var ids := [shot_id(el), DASH_ID, STARTER_SPECIAL[el]]
+	var ids := [shot_id(el), STARTER_SPECIAL[el], ""]
 	var ranks := {}
 	for id in ids:
-		ranks[id] = rank
-	return {"loadout": ids, "ranks": ranks, "passive": ""}
+		if id != "":
+			ranks[id] = rank
+	return {"loadout": ids, "ranks": ranks, "passive": "", "dash_rank": rank}
 
 
 ## Corrige un kit que venga de disco o de la red: ids válidos y en el tipo de slot correcto.
@@ -145,23 +148,35 @@ static func sanitize_kit(kit: Variant, dominant: int) -> Dictionary:
 	var base := default_kit(dominant)
 	if not kit is Dictionary:
 		return base
-	var out := {"loadout": [], "ranks": {}, "passive": ""}
+	var out := {"loadout": [], "ranks": {}, "passive": "", "dash_rank": 1}
 	var src: Array = kit.get("loadout", []) if kit.get("loadout", []) is Array else []
-	# Cualquier botón acepta un disparo o una activa, sin repetir.
+	var ranks: Dictionary = kit.get("ranks", {}) if kit.get("ranks", {}) is Dictionary else {}
+	# Cualquier botón acepta un disparo o una activa, sin repetir. La Embestida va aparte.
+	var had_dash := false
 	for slot in 3:
 		var id := str(src[slot]) if slot < src.size() else ""
-		var ok: bool = has(id) and type_of(id) in ["shot", "usable"] and not id in out.loadout
+		had_dash = had_dash or id == DASH_ID
+		var ok: bool = has(id) and type_of(id) in ["shot", "usable"] and id != DASH_ID and not id in out.loadout
 		out.loadout.append(id if ok else "")
+	# Un lugar que quedó vacío porque tenía la Embestida (kits guardados antes de su botón propio)
+	# se llena con otra habilidad aprendida; si no, con el kit inicial.
+	var pool: Array = []
+	if had_dash:
+		for id in SKILLS:
+			if id != DASH_ID and type_of(id) in ["shot", "usable"] and int(ranks.get(id, 0)) > 0:
+				pool.append(id)
+	pool.append_array(base.loadout)
 	for slot in 3:
 		if out.loadout[slot] != "":
 			continue
-		for fallback in base.loadout:
-			if not fallback in out.loadout:
+		for fallback in pool:
+			if fallback != "" and not fallback in out.loadout:
 				out.loadout[slot] = fallback
 				break
-	var ranks: Dictionary = kit.get("ranks", {}) if kit.get("ranks", {}) is Dictionary else {}
 	for id in out.loadout:
-		out.ranks[id] = clampi(int(ranks.get(id, 1)), 1, MAX_RANK)
+		if id != "":
+			out.ranks[id] = clampi(int(ranks.get(id, 1)), 1, MAX_RANK)
+	out.dash_rank = clampi(int(kit.get("dash_rank", ranks.get(DASH_ID, 1))), 1, MAX_RANK)
 	var pas := str(kit.get("passive", ""))
 	out.passive = pas if has(pas) and type_of(pas) == "passive" else ""
 	return out

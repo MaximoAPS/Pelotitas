@@ -269,7 +269,7 @@ func _build_tree() -> Control:
 	neutral.add_theme_constant_override("separation", 16)
 	left.add_child(neutral)
 	neutral.add_child(_badge(SkillCatalog.DASH_ID, 96.0))
-	var nl := Ui.label("Embestida (neutral): se sube con puntos de tu elemento.", 24, Ui.TEXT_DIM)
+	var nl := Ui.label("Embestida (neutral): tiene su propio botón y se sube con puntos de tu elemento.", 24, Ui.TEXT_DIM)
 	nl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	neutral.add_child(nl)
 
@@ -353,7 +353,9 @@ func _refresh_tree() -> void:
 	var kit := Progression.kit_of(data)
 	var tags := {}
 	for i in 3:
-		tags[str(kit.loadout[i])] = str(i + 1)
+		if str(kit.loadout[i]) != "":
+			tags[str(kit.loadout[i])] = str(i + 1)
+	tags[SkillCatalog.DASH_ID] = "E"
 	if not str(kit.passive).is_empty():
 		tags[str(kit.passive)] = "P"
 	for id in _badges:
@@ -371,8 +373,9 @@ func _refresh_tree() -> void:
 	# Botones equipados.
 	for c in _slots_box.get_children():
 		c.queue_free()
-	var slot_ids := [kit.loadout[0], kit.loadout[1], kit.loadout[2], kit.passive]
-	for i in 4:
+	# En pantalla: Botón 1, Botón 2, Embestida (botón propio), Botón 3 y Pasiva.
+	var slot_ids := [kit.loadout[0], kit.loadout[1], SkillCatalog.DASH_ID, kit.loadout[2], kit.passive]
+	for i in 5:
 		var v := VBoxContainer.new()
 		v.add_theme_constant_override("separation", 2)
 		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -388,7 +391,7 @@ func _refresh_tree() -> void:
 			b.tapped.connect(_on_skill_tapped)
 			b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 			v.add_child(b)
-		var l := Ui.label(["Botón 1", "Botón 2", "Botón 3", "Pasiva"][i], 22, Ui.TEXT_DIM)
+		var l := Ui.label(["Botón 1", "Botón 2", "Embestida", "Botón 3", "Pasiva"][i], 22, Ui.TEXT_DIM)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(l)
 	_fill_detail(data, kit)
@@ -439,6 +442,12 @@ func _fill_detail(data: Dictionary, kit: Dictionary) -> void:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 12)
 		_detail.add_child(row)
+		if id == SkillCatalog.DASH_ID:
+			var own := Ui.label("Tiene su propio botón, entre el 2 y el 3.", 24, Ui.TEXT_DIM)
+			own.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			own.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			row.add_child(own)
+			return
 		match t:
 			"shot", "usable":
 				for slot in 3:

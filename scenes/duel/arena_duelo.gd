@@ -551,11 +551,18 @@ func _setup_loadout(player: Player, element: int, raw: Dictionary = {}) -> void:
 	var kit := SkillCatalog.sanitize_kit(raw.get("kit", null), element)
 	for slot in 3:
 		var id: String = kit.loadout[slot]
+		if id.is_empty():
+			continue
 		var ab = SkillCatalog.load_ability(id)
 		if ab == null:
 			ab = _fallback_ability(slot, element)
 		ab.rank = int(kit.ranks.get(id, 1))
 		loadout.equip_usable(ab, slot)
+	var dash = SkillCatalog.load_ability(SkillCatalog.DASH_ID)
+	if dash == null:
+		dash = embestida.duplicate()
+	dash.rank = int(kit.get("dash_rank", 1))
+	loadout.equip_usable(dash, SkillCatalog.DASH_SLOT)
 	player.set_loadout(loadout)
 	var stats := GameRules.combat_stats_from(raw)
 	player.ataque = int(stats.ataque)
@@ -580,8 +587,6 @@ func _fallback_ability(slot: int, element: int) -> Resource:
 	match slot:
 		0:
 			return _shot_for_element(element).duplicate()
-		1:
-			return embestida.duplicate()
 		_:
 			return SPECIALS[clampi(element, 0, 3)].duplicate()
 

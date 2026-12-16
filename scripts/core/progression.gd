@@ -261,11 +261,16 @@ func equip_skill(pelotita_id: String, id: String, slot: int) -> bool:
 			return false
 		kit.passive = "" if kit.passive == id else id
 	elif slot in [0, 1, 2]:
-		if not t in ["shot", "usable"]:
+		if not t in ["shot", "usable"] or id == SkillCatalog.DASH_ID:
 			return false
 		var other: int = kit.loadout.find(id)
 		if other >= 0 and other != slot:
 			kit.loadout[other] = kit.loadout[slot]
+		elif other < 0 and str(kit.loadout[slot]) != "":
+			# Lo que estaba en ese botón pasa a un botón vacío, si hay.
+			var empty: int = kit.loadout.find("")
+			if empty >= 0:
+				kit.loadout[empty] = kit.loadout[slot]
 		kit.loadout[slot] = id
 	else:
 		return false
@@ -278,7 +283,11 @@ func kit_of(data: Dictionary) -> Dictionary:
 	var el := int(data.get("dominant_element", 0))
 	var src: Dictionary = data.get("kit", {})
 	var kit := {"loadout": src.get("loadout", []), "ranks": data.get("ranks", {}), "passive": src.get("passive", "")}
-	return SkillCatalog.sanitize_kit(kit, el)
+	var out := SkillCatalog.sanitize_kit(kit, el)
+	# Guarda el kit sin la Embestida, que ahora tiene su propio botón.
+	if src is Dictionary and src.get("loadout", []) is Array and SkillCatalog.DASH_ID in src.get("loadout", []):
+		src["loadout"] = out.loadout.duplicate()
+	return out
 
 
 func points_total(data: Dictionary) -> int:

@@ -1,6 +1,6 @@
 extends UsableAbility
 class_name DashAbility
-## Botón 2 — Embestida: salto de velocidad hacia donde apuntás.
+## Embestida (botón propio, entre el 2 y el 3): salto de velocidad hacia donde apuntás.
 ## Si chocás al rival durante la embestida, le hacés daño extra además del rebote.
 
 var _until: float = 0.0

@@ -89,7 +89,7 @@ func _update_move_direction() -> void:
 
 ## Inicia el proceso de apuntado de habilidad (press)
 func start_ability_aim(slot: int, touch_position: Vector2, touch_index: int) -> void:
-	if slot < 0 or slot > 2:
+	if slot < 0 or slot > 3:
 		return
 	
 	ability_aiming = true

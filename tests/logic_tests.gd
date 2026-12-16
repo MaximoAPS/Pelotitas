@@ -132,12 +132,14 @@ func _test_pelotita_data_shape(failures: Array[String]) -> void:
 
 func _test_loadout_slots(failures: Array[String]) -> void:
 	var loadout = LoadoutScript.new()
-	if LoadoutScript.MAX_USABLE_ABILITIES != 3 or LoadoutScript.MAX_PASSIVE_ABILITIES != 1:
+	if LoadoutScript.MAX_USABLE_ABILITIES != 4 or LoadoutScript.DASH_SLOT != 3 or LoadoutScript.MAX_PASSIVE_ABILITIES != 1:
 		failures.append("loadout slot constants drifted")
-	if loadout.usable_abilities.size() != 3:
+	if SkillCatalog.DASH_SLOT != LoadoutScript.DASH_SLOT:
+		failures.append("dash slot differs between catalog and loadout")
+	if loadout.usable_abilities.size() != 4:
 		failures.append("loadout usable array size %d" % loadout.usable_abilities.size())
-	if loadout.equip_usable(null, 3):
-		failures.append("loadout accepted invalid slot 3")
+	if loadout.equip_usable(null, 4):
+		failures.append("loadout accepted invalid slot 4")
 
 
 func _test_geometric_mean(failures: Array[String]) -> void:
@@ -391,8 +393,8 @@ func _test_skill_tree_and_kit(failures: Array[String]) -> void:
 	Progression.selected_id = id
 	var el := int(data.dominant_element)
 	var kit := Progression.kit_of(data)
-	if kit.loadout != [SkillCatalog.shot_id(el), SkillCatalog.DASH_ID, SkillCatalog.STARTER_SPECIAL[el]]:
-		failures.append("new pelotita kit should be shot + Embestida + starter special")
+	if kit.loadout != [SkillCatalog.shot_id(el), SkillCatalog.STARTER_SPECIAL[el], ""] or int(kit.dash_rank) != 1:
+		failures.append("new pelotita kit should be shot + starter special + empty, Embestida apart: %s" % [kit])
 	var second: String = SkillCatalog.tree(el).filter(func(s): return SkillCatalog.type_of(s) == "usable" and s != SkillCatalog.STARTER_SPECIAL[el])[0]
 	if Progression.upgrade_block_reason(data, second).is_empty():
 		failures.append("tier 2 usable should be locked until shot rank 2")
@@ -417,8 +419,13 @@ func _test_skill_tree_and_kit(failures: Array[String]) -> void:
 	kit = Progression.kit_of(data)
 	if kit.loadout[0] != second or kit.loadout[2] != SkillCatalog.shot_id(el):
 		failures.append("moving a skill to button 1 should swap with the shot: %s" % [kit.loadout])
-	if Progression.equip_skill(id, SkillCatalog.DASH_ID, 0) and Progression.kit_of(data).loadout.count(SkillCatalog.DASH_ID) != 1:
-		failures.append("equip must not duplicate a skill")
+	if Progression.equip_skill(id, SkillCatalog.DASH_ID, 0) or SkillCatalog.DASH_ID in Progression.kit_of(data).loadout:
+		failures.append("the Embestida has its own button and can't go in buttons 1-3")
+	# Un kit guardado con la Embestida en un botón la saca y usa otra habilidad aprendida.
+	var old := SkillCatalog.sanitize_kit({"loadout": ["disparo_tierra_basico", "embestida", "temblor"],
+		"ranks": {"disparo_tierra_basico": 2, "embestida": 3, "temblor": 1, "roca": 1}}, 2)
+	if old.loadout != ["disparo_tierra_basico", "roca", "temblor"] or int(old.dash_rank) != 3:
+		failures.append("old kit with the Embestida should migrate: %s" % [old])
 	var bad := SkillCatalog.sanitize_kit({"loadout": ["ola", "nope", "ola"], "passive": "embestida"}, 2)
 	var uniq := {}
 	for s in bad.loadout:

@@ -150,7 +150,9 @@ func _select(i: int) -> void:
 	kit.add_theme_constant_override("separation", 16)
 	_detail.add_child(kit)
 	for id in r.kit:
-		kit.add_child(_kit_item(id, int(r.rank)))
+		if str(id) != "":
+			kit.add_child(_kit_item(id, int(r.rank)))
+	kit.add_child(_kit_item(SkillCatalog.DASH_ID, int(r.rank)))
 	if not str(r.passive).is_empty():
 		kit.add_child(_kit_item(r.passive, 1))
 	var spacer := Control.new()
