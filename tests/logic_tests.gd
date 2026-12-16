@@ -385,8 +385,8 @@ func _test_skill_tree_and_kit(failures: Array[String]) -> void:
 	for id in SkillCatalog.SKILLS:
 		usables += 1 if SkillCatalog.type_of(id) == "usable" else 0
 		passives += 1 if SkillCatalog.type_of(id) == "passive" else 0
-	if usables != 14 or passives != 12:
-		failures.append("expected 13 elemental usables (Charco is the extra one) + Embestida and 12 passives, got %d/%d" % [usables, passives])
+	if usables != 15 or passives != 12:
+		failures.append("expected 14 elemental usables (Charco and Estallido are the extra ones) + Embestida and 12 passives, got %d/%d" % [usables, passives])
 	var id := "kit_probe"
 	var prev_sel := Progression.selected_id
 	var data: Dictionary = Progression.create_pelotita(id)

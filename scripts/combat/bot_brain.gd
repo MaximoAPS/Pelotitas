@@ -35,6 +35,8 @@ var _rng := RandomNumberGenerator.new()
 ## Velocidad de cada habilidad relativa al tiro del elemento (para apuntar adelantado).
 const SPEED_MULT := {"shot": 1.0, "fireball": 0.75, "embers": 1.1, "wave": 1.1, "bounce": 0.95,
 	"boulder": 0.5, "current": 1.5, "tornado": 0.6}
+## Estallido: tira minas en el camino; conviene a media distancia, donde caen cerca del rival.
+const MINES_BEST := 420.0
 ## Las que persiguen solas: se apuntan directo.
 const CHASERS := ["tornado"]
 ## Campos que se ponen delante tuyo, a cierta distancia: se tiran cuando el rival está ahí.
@@ -313,6 +315,8 @@ func _decide_fire(me: Player, seen: Vector2, threats: Array) -> Array:
 		var score: float = 1.0 - dist / maxf(ab.bot_range, 1.0) * 0.5 + _rng.randf() * 0.6
 		if icon in ["rockwall", "firewall"]:
 			score -= 0.4
+		if icon == "mines" and absf(dist - MINES_BEST) > 230.0:
+			continue
 		if PLACED.has(icon):
 			# Remolino y Charco: solo si el rival está cerca de donde caen.
 			if absf(dist - float(PLACED[icon])) > 150.0:

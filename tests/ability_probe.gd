@@ -123,6 +123,26 @@ func _run() -> void:
 	if p1.current_health < hp:
 		failures.append("Remolino: el tiro rival lo atravesó")
 
+	# Estallido: tres minas en zigzag hacia el rival que explotan solas y le pegan.
+	_reset(c + Vector2(-480, 0), c + Vector2(80, 0))
+	await _wait(0.2)
+	var hp2 := p2.current_health
+	var est = SkillCatalog.load_ability("estallido")
+	print("[AbilityProbe] usar Estallido: ", est.try_use(p1, Vector2.RIGHT))
+	var mines := 0
+	var seen := {}
+	for k in 180:
+		await get_tree().physics_frame
+		for pr in _own_projectiles(p1):
+			if pr.field == "mine" and not seen.has(pr.get_instance_id()):
+				seen[pr.get_instance_id()] = true
+				mines += 1
+				print("[AbilityProbe] Estallido: mina en %s" % pr.global_position)
+	await _wait(1.5)
+	print("[AbilityProbe] Estallido: %d minas, vida del rival %d → %d, quedan %d tiros" % [mines, hp2, p2.current_health, _own_projectiles(p1).size()])
+	if mines != 3 or p2.current_health >= hp2 or not _own_projectiles(p1).is_empty():
+		failures.append("Estallido: %d minas, vida %d → %d" % [mines, hp2, p2.current_health])
+
 	# Charco: el rival resbala y los golpes lo empujan más.
 	_reset(c + Vector2(-230, 0), c + Vector2(0, 0))
 	await _wait(0.2)

@@ -1,7 +1,8 @@
 extends UsableAbility
 class_name ElementalSpecial
 ## Activables de tier 2 (botones 2 y 3). El efecto sale de ui_icon:
-## Fuego: fireball (explota en área), firewall (5 llamas quietas pegadas), embers (abanico corto).
+## Fuego: fireball (explota en área), firewall (5 llamas quietas pegadas), embers (abanico corto),
+##   mines (Estallido: suelta 3 minas en zigzag hacia el rival que explotan con el tiempo).
 ## Agua: wave (atraviesa y empuja), whirl (2 gotas que te orbitan), bounce (Rebote: rebota en
 ##   paredes y obstáculos), puddle (Charco: el rival resbala y los golpes lo empujan más).
 ## Tierra: quake (onda alrededor tuyo), rockwall (5 rocas pegadas que frenan tiros), boulder (roca enorme).
@@ -19,6 +20,11 @@ const VORTEX_LIFE := 3.0
 const PUDDLE_AHEAD := 230.0
 const PUDDLE_RADIUS := 150.0
 const PUDDLE_LIFE := 5.0
+const MINES := 3
+const MINE_GAP := 160.0
+const MINE_FUSE := 1.2
+const MINE_RADIUS := 95.0
+const MINE_DAMAGE := 11
 
 
 func execute(caster, aim_direction: Vector2) -> void:  # caster is Player type
@@ -44,6 +50,10 @@ func execute(caster, aim_direction: Vector2) -> void:  # caster is Player type
 				var a := (float(i) - 2.0) * 0.17
 				_shoot(caster, dir.rotated(a), _d(7, p), 0.5, base_speed * 1.1, Projectile.Kind.SHOT,
 					{"life": 0.5, "size": 0.7, "steer": 0.0, "look": "flame"})
+		"mines":
+			_shoot(caster, dir, 0, 0.5, base_speed, Projectile.Kind.SHOT,
+				{"mines": MINES, "mine_gap": MINE_GAP, "mine_fuse": MINE_FUSE, "mine_dmg": _d(MINE_DAMAGE, p),
+				"mine_radius": MINE_RADIUS * (0.9 + 0.1 * p), "life": 6.0, "size": 0.8, "look": "minelayer"})
 		"wave":
 			_shoot(caster, dir, _d(GameRules.WAVE_DAMAGE, p), GameRules.WAVE_MASA, base_speed * 1.1, Projectile.Kind.WAVE,
 				{"push": p})

@@ -59,7 +59,7 @@ EN = {
     "Remolino": "Whirlwind",
     "Sus tornados te persiguen y su soplo frena tus tiros.": "Their tornadoes chase you and their gust slows your shots.",
     "Volcán": "Volcano",
-    "Cierra el paso con llamas. Chocarlo quema.": "Blocks the way with flames. Ramming them burns.",
+    "Cierra el paso con llamas y minas. Chocarlo quema.": "Blocks the way with flames and mines. Ramming them burns.",
     "Tormenta": "Storm",
     "La campeona. No regala nada.": "The champion. Gives nothing away.",
     # Segundo torneo y campos
@@ -295,6 +295,8 @@ EN = {
     "Rebote": "Bounce",
     "Corriente": "Current",
     "Charco": "Puddle",
+    "Estallido": "Blast",
+    "Suelta tres minas en zigzag hacia el rival que explotan al rato.": "Drops three mines zigzagging toward the rival that blow up after a moment.",
     "Tiro que rebota tres veces en paredes y obstáculos.": "A shot that bounces three times off walls and obstacles.",
     "Sale muy lenta y de golpe acelera a mucha velocidad.": "Starts very slow, then suddenly speeds up a lot.",
     "Remolino quieto delante tuyo: atrae a la pelotita rival y se traga sus tiros.": "A still whirlwind in front of you: it pulls the rival ball in and swallows its shots.",

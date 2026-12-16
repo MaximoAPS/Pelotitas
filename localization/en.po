@@ -144,8 +144,8 @@ msgstr "Their tornadoes chase you and their gust slows your shots."
 msgid "Volcán"
 msgstr "Volcano"
 
-msgid "Cierra el paso con llamas. Chocarlo quema."
-msgstr "Blocks the way with flames. Ramming them burns."
+msgid "Cierra el paso con llamas y minas. Chocarlo quema."
+msgstr "Blocks the way with flames and mines. Ramming them burns."
 
 msgid "Tormenta"
 msgstr "Storm"
@@ -827,6 +827,12 @@ msgstr "Current"
 
 msgid "Charco"
 msgstr "Puddle"
+
+msgid "Estallido"
+msgstr "Blast"
+
+msgid "Suelta tres minas en zigzag hacia el rival que explotan al rato."
+msgstr "Drops three mines zigzagging toward the rival that blow up after a moment."
 
 msgid "Tiro que rebota tres veces en paredes y obstáculos."
 msgstr "A shot that bounces three times off walls and obstacles."

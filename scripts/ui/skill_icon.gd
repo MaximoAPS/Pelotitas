@@ -78,6 +78,13 @@ static func draw(ci: CanvasItem, icon: String, c: Vector2, s: float, col: Color)
 			ci.draw_colored_polygon(pts, Color(col, 0.55))
 			ci.draw_circle(c + Vector2(-s * 0.2, -s * 0.55), s * 0.16, col)
 			ci.draw_circle(c + Vector2(s * 0.3, -s * 0.75), s * 0.11, col)
+		"mines":
+			var path := [c + Vector2(-s * 0.85, s * 0.55), c + Vector2(-s * 0.25, -s * 0.35), c + Vector2(s * 0.3, s * 0.4), c + Vector2(s * 0.8, -s * 0.5)]
+			for k in 3:
+				ci.draw_line(path[k], path[k + 1], Color(col, 0.45), s * 0.08, true)
+			for k in [1, 2, 3]:
+				ci.draw_circle(path[k], s * 0.2, col)
+				ci.draw_circle(path[k], s * 0.08, Color(1, 1, 1, 0.9))
 		"passive":
 			ci.draw_arc(c, s * 0.7, 0.0, TAU, 6, col, s * 0.16, true)
 			ci.draw_circle(c, s * 0.25, col)

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ElementalSpecial" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/abilities/implementations/elemental_special.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+ability_id = "estallido"
+ability_name = "Estallido"
+element = 0
+description = "Suelta tres minas en zigzag hacia el rival que explotan al rato."
+cooldown = 7.0
+ui_icon = "mines"
+bot_range = 650.0

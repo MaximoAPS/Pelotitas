@@ -44,6 +44,19 @@ var field: String = ""
 var field_radius: float = 0.0
 var field_force: float = 0.0
 
+## Estallido: el lanzaminas avanza y cada mine_gap px suelta una mina y gira hacia el rival.
+## No choca con nada; las minas (field "mine") explotan solas al cumplirse la mecha.
+var mines_left: int = 0
+var mine_gap: float = 170.0
+var mine_fuse: float = 1.2
+var mine_dmg: int = 0
+var mine_radius: float = 95.0
+var _mine_dist: float = 0.0
+
+## Estallido: cuánto gira como mucho hacia el rival en cada mina, y cuánto al azar.
+const MINE_TURN := 1.1
+const MINE_JITTER := 0.3
+
 ## Remolino: cuánto de su propio empuje le saca a la pelotita rival (en el centro).
 const VORTEX_PULL := 0.6
 ## Remolino: un tiro rival que llega al ojo se deshace.
@@ -67,6 +80,9 @@ func _ready() -> void:
 	area_entered.connect(_on_area_entered)
 	_build_visual()
 	_sync_mass_visual()
+	# En red, el lanzaminas solo existe de verdad en quien lo tiró: las minas llegan a todos.
+	if mines_left > 0 and Net.is_networked() and not Net.has_authority(self):
+		visible = false
 
 
 func _build_visual() -> void:
@@ -120,6 +136,11 @@ func _build_visual() -> void:
 			_glow.scale = Vector2(1.0, 0.8) * (60.0 / 64.0)
 			_glow.z_index = -1
 			_spin_rate = 0.3
+		"mine":
+			_glow.scale = Vector2.ONE * (60.0 / 64.0)
+			_spin_rate = 0.0
+		"minelayer":
+			_spin_rate = 14.0
 		"current":
 			_glow.scale = Vector2(1.2, 0.7) * (60.0 / 64.0)
 			_glow.rotation = direction.angle()
@@ -141,7 +162,11 @@ func _process(_delta: float) -> void:
 		_glow.rotation += _delta * _spin_rate
 	if stationary and _glow and field == "":
 		_glow.modulate.a = 0.75 + 0.25 * sin(traveled_time * 9.0)
-	if field != "" and _glow:
+	if field == "mine" and _glow:
+		# La mina titila cada vez más rápido hasta explotar.
+		var left := maxf(lifetime - traveled_time, 0.0)
+		_glow.modulate.a = 0.55 + 0.45 * sin(traveled_time * lerpf(26.0, 8.0, clampf(left / lifetime, 0.0, 1.0)))
+	elif field != "" and _glow:
 		# El campo se apaga en el último medio segundo, para que se vea que termina.
 		_glow.modulate.a = (0.8 if field == "vortex" else 0.45) * clampf((lifetime - traveled_time) / 0.5, 0.0, 1.0)
 
@@ -165,6 +190,10 @@ func _physics_process(delta: float) -> void:
 			Fx.ring(get_parent(), global_position, GameRules.element_palette(shot_element)[1], 34.0, 0.2, 5.0)
 			Sfx.play("shoot", 0.5, 0.2)
 		position += direction * speed * delta
+		if mines_left > 0:
+			_mine_tick(delta)
+			if is_queued_for_deletion():
+				return
 	if field != "":
 		_field_tick(delta)
 	traveled_time += delta
@@ -212,7 +241,7 @@ func _apply_aoe() -> void:
 		var falloff := clampf(1.0 - dist / (aoe_radius * 1.4), 0.35, 1.0)
 		var dmg := int(round(GameRules.compute_shot_damage(aoe_damage, owner_ataque, p.defensa, 1.0, 1.0) * falloff))
 		var push := (away.normalized() if dist > 1.0 else direction) * 380.0 * falloff
-		p.take_damage(dmg, owner_id, push, "fireball_aoe", masa_inicial)
+		p.take_damage(dmg, owner_id, push, "mine" if field == "mine" else "fireball_aoe", masa_inicial)
 
 
 func _arena_pillars() -> Array:
@@ -227,7 +256,7 @@ func _arena_pillars() -> Array:
 
 
 func _on_body_entered(body: Node2D) -> void:
-	if field != "":
+	if field != "" or mines_left > 0:
 		return
 	if body is StaticBody2D:
 		if stationary or orbit_radius > 0.0:
@@ -272,7 +301,7 @@ func _on_area_entered(area: Area2D) -> void:
 	if not area is Projectile:
 		return
 	var other: Projectile = area
-	if field != "" or other.field != "":
+	if field != "" or other.field != "" or mines_left > 0 or other.mines_left > 0:
 		return
 	if _same_side(other):
 		return
@@ -345,6 +374,14 @@ func apply_extra(extra: Dictionary) -> void:
 	field = str(extra.get("field", ""))
 	field_radius = float(extra.get("field_radius", 0.0))
 	field_force = float(extra.get("field_force", 0.0))
+	mines_left = int(extra.get("mines", 0))
+	mine_gap = float(extra.get("mine_gap", mine_gap))
+	mine_fuse = float(extra.get("mine_fuse", mine_fuse))
+	mine_dmg = int(extra.get("mine_dmg", 0))
+	mine_radius = float(extra.get("mine_radius", mine_radius))
+	if mines_left > 0:
+		pierce = true
+		steer_frac = 0.0
 	if field != "":
 		stationary = true
 		pierce = true
@@ -388,6 +425,8 @@ func _surface_normal() -> Vector2:
 
 ## Campos: el Remolino atrae a la pelotita rival y a sus tiros; el Charco la deja resbalando.
 func _field_tick(delta: float) -> void:
+	if field == "mine":
+		return
 	var center := global_position
 	var fade := clampf((lifetime - traveled_time) / 0.5, 0.0, 1.0)
 	for node in get_tree().get_nodes_in_group("players"):
@@ -426,6 +465,49 @@ func _field_tick(delta: float) -> void:
 			continue
 		var v := pr.direction * pr.speed + to / d * pr.speed * 2.2 * fade * delta
 		pr.direction = v.normalized()
+
+
+## Estallido: avanza, y al recorrer mine_gap (o al llegar a una pared) suelta una mina y gira.
+func _mine_tick(delta: float) -> void:
+	_mine_dist += speed * delta
+	var shrink: int = Game.active_mode.shrink_steps if Game.active_mode else 0
+	var rect := GameRules.arena_rect_at(shrink).grow(-GameRules.WALL_THICKNESS - 30.0)
+	var at_wall := not rect.has_point(global_position + direction * 24.0)
+	if _mine_dist < mine_gap and not at_wall:
+		return
+	global_position = Vector2(clampf(global_position.x, rect.position.x, rect.end.x), clampf(global_position.y, rect.position.y, rect.end.y))
+	_drop_mine()
+	mines_left -= 1
+	_mine_dist = 0.0
+	if mines_left <= 0:
+		queue_free()
+		return
+	# Gira hacia la pelotita rival, con un poco de azar; si no hay rival, al azar.
+	var turn := randf_range(-0.8, 0.8)
+	for node in get_tree().get_nodes_in_group("players"):
+		if node is Player and not _is_owner_player(node):
+			var want: float = (node.global_position - global_position).angle()
+			turn = clampf(wrapf(want - direction.angle(), -PI, PI), -MINE_TURN, MINE_TURN)
+			break
+	direction = direction.rotated(turn + randf_range(-MINE_JITTER, MINE_JITTER))
+	# Si el giro igual lo deja contra la pared, que vuelva hacia el centro.
+	if not rect.has_point(global_position + direction * 60.0):
+		direction = (rect.get_center() - global_position).normalized()
+
+
+func _drop_mine() -> void:
+	if Net.is_networked() and not Net.has_authority(self):
+		return
+	var owner := _owner_body()
+	if owner == null or not owner.has_method("find_arena"):
+		return
+	var arena = owner.find_arena()
+	if arena == null:
+		return
+	arena.fire_projectile(owner, source_ability, global_position, direction, shot_element, 0, 1.5, 0.0, Kind.SHOT,
+		{"field": "mine", "field_radius": mine_radius, "life": mine_fuse, "aoe": mine_radius,
+		"aoe_dmg": mine_dmg, "size": 1.3, "look": "mine"})
+	Sfx.play("shoot", 0.4, 0.3)
 
 
 func _owner_body() -> Node2D:

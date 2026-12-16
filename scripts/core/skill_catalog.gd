@@ -26,6 +26,8 @@ const SKILLS := {
 		"desc": "Un muro de cinco llamas frente a vos que queman y frenan tiros.", "unlock": {"id": "disparo_fuego_basico", "rank": 2}},
 	"brasas": {"name": "Brasas", "element": 0, "type": "usable", "res": "res://resources/abilities/fuego_brasas.tres", "icon": "embers",
 		"desc": "Abanico de cinco chispas de corto alcance.", "unlock": {"id": "disparo_fuego_basico", "rank": 2}},
+	"estallido": {"name": "Estallido", "element": 0, "type": "usable", "res": "res://resources/abilities/fuego_estallido.tres", "icon": "mines",
+		"desc": "Suelta tres minas en zigzag hacia el rival que explotan al rato.", "unlock": {"id": "disparo_fuego_basico", "rank": 2}},
 	"p_ascuas": {"name": "Ascuas", "element": 0, "type": "passive", "res": "res://resources/abilities/pasivas/p_ascuas.tres",
 		"desc": "+10% de ataque.", "unlock": {"id": "bola_de_fuego", "rank": 2}},
 	"p_piel_ardiente": {"name": "Piel Ardiente", "element": 0, "type": "passive", "res": "res://resources/abilities/pasivas/p_piel_ardiente.tres",
