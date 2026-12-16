@@ -1,8 +1,9 @@
 extends Node
 class_name Loadout
-## Contenedor de habilidades equipadas: 3 usables + 1 pasiva
+## Contenedor de habilidades equipadas: 3 botones + Embestida (slot 3, botón propio) + 1 pasiva
 
-const MAX_USABLE_ABILITIES = 3
+const MAX_USABLE_ABILITIES = 4
+const DASH_SLOT = 3
 const MAX_PASSIVE_ABILITIES = 1
 
 var usable_abilities  # Completely untyped variable
@@ -16,7 +17,7 @@ func _init() -> void:
 	usable_abilities.resize(MAX_USABLE_ABILITIES)
 
 
-## Equipa una habilidad usable en un slot (0-2)
+## Equipa una habilidad usable en un slot (0-2, o 3 para la Embestida)
 func equip_usable(ability, slot: int) -> bool:
 	if slot < 0 or slot >= MAX_USABLE_ABILITIES:
 		push_error("[Loadout] Slot inválido: %d" % slot)
@@ -36,12 +37,27 @@ func equip_passive(ability: PassiveAbility) -> bool:
 	
 	if owner_player:
 		passive_ability.apply(owner_player)
+	refresh_cooldown_mods()
 	
 	print("[Loadout] Equipada habilidad pasiva: %s" % ability.ability_name)
 	return true
 
 
-## Usa una habilidad del slot (0-2) con dirección de apuntado
+## Pasa a cada botón el multiplicador de recarga que le toca según la pasiva.
+func refresh_cooldown_mods() -> void:
+	var mods: Dictionary = passive_ability.stat_modifiers if passive_ability else {}
+	for ability in usable_abilities:
+		if ability == null:
+			continue
+		if ability is DashAbility:
+			ability.cd_mult = float(mods.get("cd_dash", 1.0))
+		elif ability is ElementalSpecial:
+			ability.cd_mult = float(mods.get("cd_special", 1.0))
+		else:
+			ability.cd_mult = 1.0
+
+
+## Usa una habilidad del slot (0-3) con dirección de apuntado
 func use_ability(slot: int, aim_direction: Vector2 = Vector2.RIGHT) -> bool:
 	if slot < 0 or slot >= MAX_USABLE_ABILITIES:
 		return false

@@ -170,17 +170,32 @@ Si esa carpeta no existe o está vacía, los templates **no** están.
 - `ACCESS_WIFI_STATE`: Listar IP local al hostear
 - `VIBRATE`: Feedback háptico (opcional)
 
-El preset `Android` en `export_presets.cfg` ya marca estos permisos. Exportá a `build/pelotitas.apk`.
+El preset `Android` de tu `export_presets.cfg` local ya marca estos permisos. Ese archivo no está en el repositorio (`.gitignore`) porque guarda rutas de tu PC. Exportá a `build/pelotitas.apk`.
 
-### LAN en dos celulares (mismo WiFi)
+### Íconos
 
-1. Exportar e instalar el APK en ambos (o host en PC + join en el celular).
-2. **Host**: Crear Servidor. Anotar la IP `192.168.x.x` (si hay varias, probar la de WiFi).
-3. **Cliente**: Unirse a Partida, escribir esa IP y puerto `7777`.
-4. Cuando el host vea 1/1, tocar **Iniciar Duelo**. Los dos entran juntos.
-5. WiFi de invitado / “aislamiento de AP” suele bloquear LAN: usar la red normal.
+En el preset Android, sección **Launcher Icons**:
 
-Si el host no muestra IP: WiFi apagado, o el celular está en datos móviles.
+- **Main 192x192**: `res://assets/icons/icon_192.png`
+- **Adaptive Foreground 432x432**: `res://assets/icons/adaptive_foreground_432.png`
+- **Adaptive Background 432x432**: `res://assets/icons/adaptive_background_432.png`
+
+Si cambiás `icon.svg`, regenerá los PNG con `godot --headless --path . --script res://tools/make_icons.gd`.
+
+### Botón Atrás
+
+El proyecto tiene `quit_on_go_back` apagado: Atrás cierra diálogos y vuelve de pantalla, en duelo abre la pausa, y solo sale de la app desde el menú principal.
+
+### Duelo online desde el APK
+
+El APK juega online gracias al plugin oficial **webrtc-native** (v1.2.2, MIT), que ya viene en `addons/webrtc_native/` con las librerías de Android (arm64 y x86_64), Linux x86_64 y Windows x86_64. En la web no hace falta y el export web lo deja afuera.
+
+1. Exportar el APK como siempre; el plugin entra solo.
+2. Si algún día lo sacás, el menú avisa que esa versión no trae el juego online y el resto funciona igual. Para volver a ponerlo: en el editor, **AssetLib** → "WebRTC plugin - Godot 4.3+" (autor: Godot Engine).
+3. En los dos: **Duelo con amigos (online)**. Uno toca **Crear sala** y le pasa el código; el otro toca **Unirme con un código**.
+4. Cuando el anfitrión vea "¡Tu rival llegó!", toca **¡A pelear!**.
+
+El servidor de salas tiene que estar desplegado (ver `docs/WEB.md`).
 
 ### Optimizaciones
 

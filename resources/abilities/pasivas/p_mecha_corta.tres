@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="StatPassive" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/abilities/implementations/stat_passive.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+ability_id = "p_mecha_corta"
+ability_name = "Mecha Corta"
+element = 0
+description = "Los botones 2 y 3 recargan 15% más rápido."
+stat_modifiers = {"cd_special": 0.85}

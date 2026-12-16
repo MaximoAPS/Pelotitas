@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ElementalSpecial" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/abilities/implementations/elemental_special.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+ability_id = "bola_de_fuego"
+ability_name = "Bola de Fuego"
+element = 0
+description = "Explota al tocar y quema en área."
+cooldown = 6.0
+ui_icon = "fireball"
+bot_range = 700.0

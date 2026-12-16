@@ -10,7 +10,3 @@ script = ExtResource("1_projectile")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 shape = SubResource("CircleShape2D_projectile")
-
-[node name="Sprite2D" type="Polygon2D" parent="."]
-color = Color(1, 1, 1, 1)
-polygon = PackedVector2Array(-8, 0, -4, -6.93, 4, -6.93, 8, 0, 4, 6.93, -4, 6.93)

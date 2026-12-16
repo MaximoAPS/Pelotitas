@@ -1,9 +1,10 @@
-[gd_scene load_steps=6 format=3 uid="uid://bo2nwp5x1aq0h"]
+[gd_scene load_steps=7 format=3 uid="uid://bo2nwp5x1aq0h"]
 
 [ext_resource type="Script" path="res://scenes/duel/arena_duelo.gd" id="1_arena"]
 [ext_resource type="PackedScene" uid="uid://dtxrnwvp1x0gp" path="res://scenes/duel/player_prefab.tscn" id="2_player"]
 [ext_resource type="PackedScene" uid="uid://cq8r4wx2bhm5j" path="res://scenes/ui/mobile_hud.tscn" id="3_hud"]
 [ext_resource type="PackedScene" uid="uid://csgx8wm1pv0uo" path="res://scenes/ui/results_screen.tscn" id="4_results"]
+[ext_resource type="Script" path="res://scripts/visual/arena_camera.gd" id="5_cam"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_wall_horizontal"]
 size = Vector2(1920, 20)
@@ -96,6 +97,7 @@ spawn_limit = 4
 
 [node name="Camera2D" type="Camera2D" parent="."]
 position = Vector2(960, 540)
+script = ExtResource("5_cam")
 
 [node name="MobileHUD" parent="." instance=ExtResource("3_hud")]
 

@@ -89,7 +89,7 @@ func _update_move_direction() -> void:
 
 ## Inicia el proceso de apuntado de habilidad (press)
 func start_ability_aim(slot: int, touch_position: Vector2, touch_index: int) -> void:
-	if slot < 0 or slot > 2:
+	if slot < 0 or slot > 3:
 		return
 	
 	ability_aiming = true
@@ -121,7 +121,7 @@ func fire_ability() -> void:
 		return
 	
 	var aim_vector = ability_aim_current_pos - ability_aim_start_pos
-	var aim_direction = Vector2.RIGHT  # Dirección por defecto
+	var aim_direction = Vector2.ZERO  # Toque sin arrastre = apuntado automático al rival
 	
 	# Si hay arrastre significativo, usar esa dirección
 	if aim_vector.length() >= ABILITY_AIM_MIN_DISTANCE:

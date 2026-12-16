@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ElementalSpecial" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/abilities/implementations/elemental_special.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+ability_id = "roca"
+ability_name = "Roca"
+element = 2
+description = "Roca lenta y enorme que arrastra al rival."
+cooldown = 6.5
+ui_icon = "boulder"
+bot_range = 800.0
