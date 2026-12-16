@@ -67,6 +67,11 @@ func reaction_time() -> float:
 
 
 ## Distancia que busca ahora (cambia con las habilidades listas).
+## Cuánto se anticipa a paredes y obstáculos: 0 en los novatos (se chocan), 1 en los mejores.
+func wall_sense() -> float:
+	return clampf((skill - 0.3) / 0.6, 0.0, 1.0)
+
+
 func preferred_distance() -> float:
 	return _desired
 
@@ -139,6 +144,10 @@ func think(me: Player, delta: float) -> Dictionary:
 	if _charging_t > 0.0:
 		_move = (seen - me.global_position).normalized()
 	out.move = _move if _move.length() > 0.05 else Vector2.ZERO
+	if _charging_t <= 0.0:
+		var brake := _brake(me)
+		if brake != Vector2.ZERO:
+			out.move = (out.move + brake).limit_length(1.0)
 	if me.loadout:
 		out.fire = _decide_fire(me, seen, threats)
 	return out
@@ -292,9 +301,15 @@ func _decide_fire(me: Player, seen: Vector2, threats: Array) -> Array:
 				return [shot]
 			# Sin con qué frenarlo: en niveles altos lo esquiva con la Embestida.
 			if dash != null and dash.can_use() and skill >= DASH_DODGE_FROM:
-				_dash_cd = 1.0
-				last_action = "dash_dodge"
-				return [[Loadout.DASH_SLOT, th.side]]
+				# Esquiva hacia el lado libre; si los dos lados terminan contra algo, no se tira.
+				var reach := me.speed_m_s * GameRules.PIXELS_PER_METER * GameRules.DASH_SPEED_MULT * 0.4
+				var side: Vector2 = th.side
+				if not _ray_hit(me, p, side, reach).is_empty():
+					side = Vector2.ZERO
+				if side != Vector2.ZERO:
+					_dash_cd = 1.0
+					last_action = "dash_dodge"
+					return [[Loadout.DASH_SLOT, side]]
 	# 2) Embestida: si estás cerca de la pared y alineado, te carga para estrellarte.
 	if dash != null and dash.can_use() and _dash_cd <= 0.0 and dist < dash.bot_range + 40.0:
 		var rect := GameRules.arena_rect_at(_shrink())
@@ -305,6 +320,10 @@ func _decide_fire(me: Player, seen: Vector2, threats: Array) -> Array:
 				_charging_t = 0.25
 				var dash_speed := me.speed_m_s * GameRules.PIXELS_PER_METER * GameRules.DASH_SPEED_MULT
 				var aim := _lead(p, seen, _seen_vel * lead_factor(), dash_speed)
+				# Si en el camino de la embestida hay un obstáculo antes del rival, los mejores no se tiran.
+				var hit := _ray_hit(me, p, aim, dist + 60.0, true)
+				if not hit.is_empty() and float(hit.d) < dist - 20.0 and _rng.randf() < wall_sense():
+					return []
 				last_action = "dash_charge"
 				return [[Loadout.DASH_SLOT, aim]]
 	# 3) Ataque.
@@ -413,6 +432,76 @@ func _lead(from: Vector2, at: Vector2, vel: Vector2, speed: float) -> Vector2:
 
 
 # --- Arena ------------------------------------------------------------------
+
+## Freno: si va rápido hacia una pared u obstáculo y llega antes de poder frenar, empuja para afuera.
+## Los novatos no lo ven venir; los mejores frenan con tiempo.
+func _brake(me: Player) -> Vector2:
+	var sense := wall_sense()
+	var v := me.velocity
+	var spd := v.length()
+	if sense <= 0.0 or spd < GameRules.WALL_DAMAGE_THRESHOLD * 0.8:
+		return Vector2.ZERO
+	var look := lerpf(0.15, 0.75, sense)
+	var hit := _ray_hit(me, me.global_position, v / spd, spd * look)
+	if hit.is_empty():
+		return Vector2.ZERO
+	var n: Vector2 = hit.normal
+	# Solo importa la parte de la velocidad que va hacia la superficie.
+	if v.dot(-n) < GameRules.WALL_DAMAGE_THRESHOLD * 0.6:
+		return Vector2.ZERO
+	var urgency := 1.0 - float(hit.d) / maxf(spd * look, 1.0)
+	return n * clampf(urgency * 2.5 * sense, 0.0, 2.0)
+
+
+## Primer choque de un rayo con la pared o un obstáculo: {d, normal}, o vacío si no choca.
+## only_obstacles ignora el borde (para la embestida, que busca la pared a propósito).
+func _ray_hit(me: Player, from: Vector2, dir: Vector2, length: float, only_obstacles: bool = false) -> Dictionary:
+	if dir.length_squared() < 0.0001:
+		return {}
+	dir = dir.normalized()
+	var best := {}
+	var best_d := length
+	var rr := GameRules.PLAYER_COLLISION_RADIUS
+	if not only_obstacles:
+		var inner := GameRules.arena_rect_at(_shrink()).grow(-GameRules.WALL_THICKNESS - rr)
+		if dir.x > 0.001:
+			var d := (inner.end.x - from.x) / dir.x
+			if d < best_d:
+				best_d = d
+				best = {"d": maxf(d, 0.0), "normal": Vector2.LEFT}
+		elif dir.x < -0.001:
+			var d := (inner.position.x - from.x) / dir.x
+			if d < best_d:
+				best_d = d
+				best = {"d": maxf(d, 0.0), "normal": Vector2.RIGHT}
+		if dir.y > 0.001:
+			var d := (inner.end.y - from.y) / dir.y
+			if d < best_d:
+				best_d = d
+				best = {"d": maxf(d, 0.0), "normal": Vector2.UP}
+		elif dir.y < -0.001:
+			var d := (inner.position.y - from.y) / dir.y
+			if d < best_d:
+				best_d = d
+				best = {"d": maxf(d, 0.0), "normal": Vector2.DOWN}
+	for c in _pillars(me):
+		var center := Vector2(c.x, c.y)
+		var r: float = c.z + rr
+		var oc := from - center
+		var b := oc.dot(dir)
+		var cc := oc.length_squared() - r * r
+		var disc := b * b - cc
+		if disc < 0.0:
+			continue
+		if -b + sqrt(disc) < 0.0:
+			continue
+		var d := maxf(-b - sqrt(disc), 0.0)
+		if d < best_d:
+			best_d = d
+			var hp := from + dir * d
+			best = {"d": d, "normal": (hp - center).normalized() if hp.distance_squared_to(center) > 0.01 else -dir}
+	return best
+
 
 func _line_clear(me: Node, a: Vector2, b: Vector2) -> bool:
 	return not GameRules.line_blocked(a, b, _pillars(me), GameRules.PILLAR_RADIUS + 8.0)
