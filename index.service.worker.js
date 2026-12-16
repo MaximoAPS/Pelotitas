@@ -4,7 +4,7 @@
 // Incrementing CACHE_VERSION will kick off the install event and force
 // previously cached resources to be updated from the network.
 /** @type {string} */
-const CACHE_VERSION = '1797430114|5373125';
+const CACHE_VERSION = '1797439351|4617169';
 /** @type {string} */
 const CACHE_PREFIX = 'Pelotitas-sw-cache-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
