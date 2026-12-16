@@ -31,6 +31,11 @@ const FLOOR_SHADER := preload("res://assets/shaders/arena_floor.gdshader")
 const COUNTDOWN_TIME: float = 3.0
 
 var use_pillars: bool = true
+## Campo del duelo (ArenaLayout): qué obstáculos hay y cuáles se mueven o queman.
+var field_id: String = ArenaLayout.DEFAULT_FIELD
+var _obstacles: Array = []  # datos de ArenaLayout.obstacles(field_id)
+var _obstacle_bodies: Array[StaticBody2D] = []
+var _moving_field: bool = false
 var _decor: ArenaDecor
 var _ambient: AmbientFx
 var _theme_element: int = -1
@@ -50,6 +55,10 @@ func _ready() -> void:
 	# El duelo siempre se congela con la pausa, cuelgue de donde cuelgue (el menú de pausa sigue vivo).
 	process_mode = Node.PROCESS_MODE_PAUSABLE
 	use_pillars = bool(Game.match_config.get("pillars", true))
+	field_id = str(Game.match_config.get("field", ArenaLayout.DEFAULT_FIELD if use_pillars else "abierto"))
+	if not ArenaLayout.has(field_id):
+		field_id = ArenaLayout.DEFAULT_FIELD
+	use_pillars = field_id != "abierto"
 	_build_floor()
 	_build_pillars()
 	_apply_arena_layout()
@@ -193,26 +202,76 @@ func _apply_theme(element: int) -> void:
 		_ambient.setup(GameRules.arena_rect_at(_applied_shrink).grow(-GameRules.WALL_THICKNESS), th.ambient, th.glow)
 
 
-## Pilares indestructibles: dañan al chocar como las paredes y frenan los tiros.
+## Obstáculos indestructibles: dañan al chocar como las paredes y frenan los tiros.
+## Los que se mueven son AnimatableBody2D (empujan a las pelotitas); los que queman llevan meta "hot".
 func _build_pillars() -> void:
 	_pillar_bodies = Node2D.new()
 	_pillar_bodies.name = "Pillars"
 	add_child(_pillar_bodies)
-	if not use_pillars:
-		return
-	for pos in GameRules.arena_pillars():
-		var body := StaticBody2D.new()
-		body.position = pos
+	_obstacles = ArenaLayout.obstacles(field_id)
+	_obstacle_bodies.clear()
+	_moving_field = false
+	var center := GameRules.arena_center()
+	for ob in _obstacles:
+		var moving := ArenaLayout.is_moving(ob)
+		_moving_field = _moving_field or moving
+		var body: StaticBody2D = AnimatableBody2D.new() if moving else StaticBody2D.new()
+		if body is AnimatableBody2D:
+			(body as AnimatableBody2D).sync_to_physics = false
+		body.position = ArenaLayout.position_at(ob, center, 0.0)
+		if bool(ob.get("hot", false)):
+			body.set_meta("hot", true)
 		var col := CollisionShape2D.new()
 		var circle := CircleShape2D.new()
-		circle.radius = GameRules.PILLAR_RADIUS
+		circle.radius = float(ob.r)
 		col.shape = circle
 		body.add_child(col)
 		_pillar_bodies.add_child(body)
+		_obstacle_bodies.append(body)
 
 
+## Tiempo de pelea para mover los obstáculos: el reloj del modo, igual en los dos celulares.
+func _field_time() -> float:
+	if Game.active_mode:
+		return Game.active_mode.match_elapsed
+	return 0.0
+
+
+func _physics_process(_delta: float) -> void:
+	if not _moving_field:
+		return
+	var center := GameRules.arena_center()
+	var t := _field_time()
+	for i in _obstacle_bodies.size():
+		var ob: Dictionary = _obstacles[i]
+		if ArenaLayout.is_moving(ob):
+			_obstacle_bodies[i].position = ArenaLayout.position_at(ob, center, t)
+	if _decor:
+		_decor.set_obstacles(obstacles(), _hot_flags())
+
+
+## Centros de los obstáculos ahora mismo.
 func pillar_positions() -> Array[Vector2]:
-	return GameRules.arena_pillars() if use_pillars else ([] as Array[Vector2])
+	var out: Array[Vector2] = []
+	for b in _obstacle_bodies:
+		out.append(b.position)
+	return out
+
+
+## Obstáculos ahora mismo como Vector3(x, y, radio), para tiros, ondas e IA.
+func obstacles() -> Array:
+	var out := []
+	for i in _obstacle_bodies.size():
+		var p := _obstacle_bodies[i].position
+		out.append(Vector3(p.x, p.y, float(_obstacles[i].r)))
+	return out
+
+
+func _hot_flags() -> Array:
+	var out := []
+	for ob in _obstacles:
+		out.append(bool(ob.get("hot", false)))
+	return out
 
 
 func _apply_arena_layout(steps: int = 0, move_spawns: bool = true) -> void:
@@ -239,7 +298,7 @@ func _apply_arena_layout(steps: int = 0, move_spawns: bool = true) -> void:
 		bg_mat.set_shader_parameter("size", size)
 		bg_mat.set_shader_parameter("danger", float(steps) / float(GameRules.SHRINK_MAX_STEPS))
 	if _decor:
-		_decor.set_layout(rect, pillar_positions(), float(steps) / float(GameRules.SHRINK_MAX_STEPS))
+		_decor.set_layout(rect, obstacles(), float(steps) / float(GameRules.SHRINK_MAX_STEPS), _hot_flags())
 	if _ambient:
 		_ambient.set_rect(rect.grow(-GameRules.WALL_THICKNESS))
 	var cam := get_node_or_null("Camera2D")
@@ -598,7 +657,7 @@ func _spawn_ring(origin: Vector2, data: Dictionary, caster: Player) -> void:
 	var pal := GameRules.element_palette(el)
 	data["color"] = pal[1]
 	data["source_player"] = caster
-	data["pillars"] = pillar_positions()
+	data["pillars"] = obstacles()
 	var ring := ShockRing.new()
 	projectiles_node.add_child(ring)
 	ring.setup(origin, data)

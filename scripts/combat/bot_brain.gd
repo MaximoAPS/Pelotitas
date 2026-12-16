@@ -180,27 +180,40 @@ func _avoid_vector(me: Player, rect: Rect2) -> Vector2:
 		out.y += 1.0 - (p.y - inner.position.y) / margin
 	if inner.end.y - p.y < margin:
 		out.y -= 1.0 - (inner.end.y - p.y) / margin
-	for pillar in _pillars(me):
-		var away := p - pillar
-		var d := away.length() - GameRules.PILLAR_RADIUS
-		if d < margin * 0.8 and away.length() > 0.1:
-			out += away.normalized() * (1.0 - d / (margin * 0.8)) * 1.2
+	var hot := _hot(me)
+	var obs := _pillars(me)
+	for i in obs.size():
+		var c: Vector3 = obs[i]
+		var away := p - Vector2(c.x, c.y)
+		var d := away.length() - c.z
+		# A los que queman les tiene más miedo.
+		var m := margin * (1.2 if i < hot.size() and bool(hot[i]) else 0.8)
+		if d < m and away.length() > 0.1:
+			out += away.normalized() * (1.0 - d / m) * 1.2
 	return out * 1.6
 
 
 func _line_clear(me: Node, a: Vector2, b: Vector2) -> bool:
-	for pillar in _pillars(me):
-		var ab := b - a
-		var t := clampf((pillar - a).dot(ab) / maxf(ab.length_squared(), 0.001), 0.0, 1.0)
-		if (a + ab * t).distance_to(pillar) < GameRules.PILLAR_RADIUS + 8.0:
-			return false
-	return true
+	return not GameRules.line_blocked(a, b, _pillars(me), GameRules.PILLAR_RADIUS + 8.0)
 
 
-func _pillars(me: Node) -> Array[Vector2]:
+## Obstáculos del campo como Vector3(x, y, radio).
+func _pillars(me: Node) -> Array:
 	var arena = me.find_arena() if me is Player else null
+	if arena and arena.has_method("obstacles"):
+		return arena.obstacles()
 	if arena and arena.has_method("pillar_positions"):
-		return arena.pillar_positions()
+		var out := []
+		for p in arena.pillar_positions():
+			out.append(Vector3(p.x, p.y, GameRules.PILLAR_RADIUS))
+		return out
+	return []
+
+
+func _hot(me: Node) -> Array:
+	var arena = me.find_arena() if me is Player else null
+	if arena and arena.has_method("_hot_flags"):
+		return arena._hot_flags()
 	return []
 
 

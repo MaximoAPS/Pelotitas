@@ -138,8 +138,8 @@ msgstr "Drops rocks that stop your shots, then throws a huge one."
 msgid "Remolino"
 msgstr "Whirlwind"
 
-msgid "Sus tornados te persiguen y su soplo borra tus tiros."
-msgstr "Their tornadoes chase you and their gust wipes out your shots."
+msgid "Sus tornados te persiguen y su soplo frena tus tiros."
+msgstr "Their tornadoes chase you and their gust slows your shots."
 
 msgid "Volcán"
 msgstr "Volcano"
@@ -152,6 +152,138 @@ msgstr "Storm"
 
 msgid "La campeona. No regala nada."
 msgstr "The champion. Gives nothing away."
+
+msgid "Primer torneo"
+msgstr "First tournament"
+
+msgid "Segundo torneo"
+msgstr "Second tournament"
+
+msgid "Segundo torneo (bloqueado)"
+msgstr "Second tournament (locked)"
+
+msgid "%s y %s"
+msgstr "%s and %s"
+
+msgid "Campo: %s. %s"
+msgstr "Field: %s. %s"
+
+msgid "¡Ganaste el torneo! Se abre el segundo torneo."
+msgstr "You won the tournament! The second tournament is open."
+
+msgid "¡Ganaste el segundo torneo! Los rivales ahora suben con vos."
+msgstr "You won the second tournament! Rivals now level up with you."
+
+msgid "Vapor"
+msgstr "Steam"
+
+msgid "Agua que hierve: te moja de lejos y explota de cerca."
+msgstr "Boiling water: soaks you from afar and explodes up close."
+
+msgid "Barro"
+msgstr "Mud"
+
+msgid "Te encierra en el laberinto y te empuja contra las rocas."
+msgstr "Traps you in the maze and shoves you into the rocks."
+
+msgid "Ceniza"
+msgstr "Ash"
+
+msgid "En el pasillo sus tornados no te dejan escapar."
+msgstr "In the corridor its tornadoes won't let you escape."
+
+msgid "Duna"
+msgstr "Dune"
+
+msgid "Arena que gira: tornados que te siguen y un suelo que tiembla."
+msgstr "Spinning sand: tornadoes that chase you and a shaking floor."
+
+msgid "Magma"
+msgstr "Magma"
+
+msgid "Pelea entre ríos de lava. Tocarlo a él también quema."
+msgstr "Fights between rivers of lava. Touching it burns too."
+
+msgid "Niebla"
+msgstr "Fog"
+
+msgid "Se esconde detrás de los bloques que van y vienen."
+msgstr "Hides behind blocks that come and go."
+
+msgid "Géiser"
+msgstr "Geyser"
+
+msgid "Sale disparado entre los pilares que giran."
+msgstr "Shoots out between the spinning pillars."
+
+msgid "Tifón"
+msgstr "Typhoon"
+
+msgid "El campeón del segundo torneo. Chispas que giran y un centro que quema."
+msgstr "Champion of the second tournament. Spinning sparks and a burning center."
+
+msgid "Abierto"
+msgstr "Open"
+
+msgid "Sin obstáculos."
+msgstr "No obstacles."
+
+msgid "Pilares"
+msgstr "Pillars"
+
+msgid "Cuatro pilares."
+msgstr "Four pillars."
+
+msgid "Pilar central"
+msgstr "Central pillar"
+
+msgid "Un pilar grande en el medio y cuatro chicos."
+msgstr "A big pillar in the middle and four small ones."
+
+msgid "Seis pilares"
+msgstr "Six pillars"
+
+msgid "Seis pilares en hexágono."
+msgstr "Six pillars in a hexagon."
+
+msgid "Estrecho"
+msgstr "Narrows"
+
+msgid "Dos muros largos dejan un pasillo en el medio."
+msgstr "Two long walls leave a corridor in the middle."
+
+msgid "Laberinto"
+msgstr "Maze"
+
+msgid "Muros largos que cortan el paso y la línea de tiro."
+msgstr "Long walls that block movement and line of fire."
+
+msgid "Pilares que queman al tocarlos."
+msgstr "Pillars that burn when touched."
+
+msgid "Lava"
+msgstr "Lava"
+
+msgid "Muros que queman y pilares."
+msgstr "Burning walls and pillars."
+
+msgid "Carrusel"
+msgstr "Carousel"
+
+msgid "Cuatro pilares que giran alrededor del centro."
+msgstr "Four pillars spinning around the center."
+
+msgid "Vaivén"
+msgstr "Seesaw"
+
+msgid "Dos pilares que suben y bajan, y uno quieto en el medio."
+msgstr "Two pillars moving up and down, and a still one in the middle."
+
+msgid "Tormenta de fuego"
+msgstr "Firestorm"
+
+msgid "Pilares que giran y un centro que quema."
+msgstr "Spinning pillars and a burning center."
 
 msgid "Colección"
 msgstr "Collection"
@@ -534,8 +666,8 @@ msgstr "Explodes on contact and burns an area."
 msgid "Muro de Fuego"
 msgstr "Fire Wall"
 
-msgid "Tres llamas quietas frente a vos que queman y frenan tiros."
-msgstr "Three still flames in front of you that burn and block shots."
+msgid "Un muro de cinco llamas frente a vos que queman y frenan tiros."
+msgstr "A wall of five flames in front of you that burn and block shots."
 
 msgid "Brasas"
 msgstr "Embers"
@@ -612,8 +744,8 @@ msgstr "Shockwave around you that hits and knocks back."
 msgid "Muro de Tierra"
 msgstr "Earth Wall"
 
-msgid "Tres rocas que paran los tiros enemigos."
-msgstr "Three rocks that stop enemy shots."
+msgid "Un muro de cinco rocas que paran los tiros enemigos."
+msgstr "A wall of five rocks that stop enemy shots."
 
 msgid "Roca"
 msgstr "Boulder"
@@ -657,8 +789,8 @@ msgstr "Whirlwind that chases the rival."
 msgid "Vendaval"
 msgstr "Gale"
 
-msgid "Soplo alrededor tuyo: borra tiros cercanos y empuja."
-msgstr "Blast around you: wipes out nearby shots and pushes."
+msgid "Soplo alrededor tuyo: frena los tiros cercanos, les saca fuerza y empuja."
+msgstr "Blast around you: slows nearby shots, weakens them and pushes."
 
 msgid "Velocidad del Viento"
 msgstr "Wind Speed"

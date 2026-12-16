@@ -43,6 +43,8 @@ var player_index: int = 0
 var elemento: int = 0
 var loadout = null  # Loadout type - untyped to avoid circular dependency
 var last_wall_collision_speed: float = 0.0
+## Pausa entre quemaduras de un obstáculo que quema.
+var _hot_cd: float = 0.0
 var _rmb_held: bool = false
 var pre_slide_velocity: Vector2 = Vector2.ZERO
 var _pre_slide_frame: int = -1
@@ -457,12 +459,18 @@ func set_normalized_speed(geometric_mean: float) -> void:
 func _handle_wall_collisions(previous_velocity: Vector2) -> void:
 	var incoming := previous_velocity
 	var did_bounce := false
+	_hot_cd = maxf(0.0, _hot_cd - get_physics_process_delta_time())
 	for i in range(get_slide_collision_count()):
 		var collision = get_slide_collision(i)
 		var collider = collision.get_collider()
 		
 		# Solo procesar colisiones con paredes (StaticBody2D)
 		if collider is StaticBody2D:
+			# Obstáculo que quema: daño fijo al tocarlo, aunque sea despacio.
+			if collider.has_meta("hot") and _hot_cd <= 0.0:
+				_hot_cd = ArenaLayout.HOT_COOLDOWN
+				take_damage(ArenaLayout.HOT_DAMAGE, -1, collision.get_normal() * 220.0, "burn")
+				Fx.burst(get_parent(), collision.get_position(), Color(1.0, 0.55, 0.15), 10, 260.0, 5.0, 0.35)
 			# Calcular velocidad de impacto (componente normal a la pared)
 			var normal = collision.get_normal()
 			var along := incoming.dot(normal)

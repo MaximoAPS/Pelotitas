@@ -69,6 +69,8 @@ func _start() -> void:
 	if OS.get_environment("PROBE_RIVAL_DASH") == "1":
 		mc.bot_kit.loadout[1] = SkillCatalog.DASH_ID
 		mc.bot_kit.ranks[SkillCatalog.DASH_ID] = mc.bot_kit.ranks.values()[0]
+	if OS.has_environment("PROBE_FIELD"):
+		mc.field = OS.get_environment("PROBE_FIELD")
 	if OS.get_environment("PROBE_NOPASSIVE") == "1":
 		mc.bot_kit.passive = ""
 	if OS.has_environment("PROBE_HP_FRAC"):

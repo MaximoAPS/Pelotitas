@@ -35,6 +35,7 @@ func _ready() -> void:
 	_test_ranks(failures)
 	_test_skill_tree_and_kit(failures)
 	_test_campaign(failures)
+	_test_fields(failures)
 	_test_stat_passive(failures)
 	_test_i18n(failures)
 	print("[LogicTests] Done. Failures: %d" % failures.size())
@@ -430,8 +431,17 @@ func _test_skill_tree_and_kit(failures: Array[String]) -> void:
 
 
 func _test_campaign(failures: Array[String]) -> void:
-	if Campaign.count() != 10:
-		failures.append("campaign should have 10 rivals")
+	if Campaign.count() != 18 or Campaign.cup_end(1) != 10:
+		failures.append("campaign should have 10 + 8 rivals")
+	for i in Campaign.count():
+		if not ArenaLayout.has(Campaign.field_of(i)):
+			failures.append("rival %d has unknown field %s" % [i, Campaign.field_of(i)])
+		if Campaign.cup_of(i) == 2:
+			var r2 := Campaign.rival(i)
+			if int(r2.rank) != 3 or str(r2.passive).is_empty() or not r2.has("element2"):
+				failures.append("cup 2 rival %d should be mixed, rank 3, with passive" % i)
+			if float(r2.skill) <= float(Campaign.rival(9).skill):
+				failures.append("cup 2 rival %d should be smarter than Tormenta" % i)
 	for i in Campaign.count():
 		var kit := Campaign.rival_kit(i)
 		var clean := SkillCatalog.sanitize_kit(kit, int(Campaign.rival(i).element))
@@ -448,6 +458,17 @@ func _test_campaign(failures: Array[String]) -> void:
 	var cfg := Campaign.match_config(1, data)
 	if int(cfg.bot_level) != int(Campaign.rival(1).level) or not cfg.has("bot_kit"):
 		failures.append("match_config should carry level and kit")
+	if not Campaign.is_cup_final(9) or not Campaign.is_cup_final(17) or Campaign.is_cup_final(10):
+		failures.append("cup finals should be Tormenta and Tifon")
+	if Campaign.first_win_bonus(10) != 100 or Campaign.first_win_bonus(17) != 240:
+		failures.append("cup 2 first-win bonus should be 100 + 20 per place")
+	if str(Campaign.match_config(9, {"level": 7}).get("field", "")) != "pilares":
+		failures.append("match_config should carry the field")
+	var mid := {"level": 9, "campaign": {"beaten": 12}}
+	if Campaign.record_win(mid, 3) != Campaign.REPLAY_WIN_BONUS or Campaign.record_win(mid, 10) != 0:
+		failures.append("replay bonus should follow each cup")
+	if int(Campaign.match_config(10, mid).bot_level) != 7:
+		failures.append("cup 2 rivals should not scale before cup 2 is won")
 	var done := {"level": 9, "campaign": {"beaten": 10}}
 	if int(Campaign.rival_stats(0, 9, true).level) != 9:
 		failures.append("after the tournament rivals should scale to player level")
@@ -463,6 +484,31 @@ func _test_campaign(failures: Array[String]) -> void:
 		if lv < prev:
 			failures.append("rival levels should not go down (%d)" % i)
 		prev = lv
+
+
+func _test_fields(failures: Array[String]) -> void:
+	var center := Vector2(960, 540)
+	var half := Vector2(509, 286) - Vector2(20, 20)
+	for id in ArenaLayout.FIELDS:
+		for t in [0.0, 3.3, 7.1, 11.9]:
+			var cs: Array = ArenaLayout.circles(id, center, t)
+			for c in cs:
+				var off := Vector2(c.x, c.y) - center
+				if absf(off.x) + c.z > half.x or absf(off.y) + c.z > half.y:
+					failures.append("field %s obstacle out of shrunk arena at t=%.1f: %s" % [id, t, c])
+				for sp in [Vector2(-495, 0), Vector2(495, 0)]:
+					if (off - sp).length() < c.z + 40.0:
+						failures.append("field %s obstacle on a spawn: %s" % [id, c])
+	if ArenaLayout.has_moving("pilares") or not ArenaLayout.has_moving("movil"):
+		failures.append("only moving fields should move")
+	var m0: Array = ArenaLayout.circles("movil", center, 0.0)
+	var m1: Array = ArenaLayout.circles("movil", center, 2.0)
+	if m0[0] == m1[0]:
+		failures.append("orbiters should move over time")
+	if not GameRules.line_blocked(center + Vector2(-200, 0), center + Vector2(200, 0), [Vector3(center.x, center.y, 60)]):
+		failures.append("line_blocked should accept Vector3 obstacles")
+	if GameRules.line_blocked(center + Vector2(-200, 80), center + Vector2(200, 80), [Vector3(center.x, center.y, 20)]):
+		failures.append("line_blocked should use each obstacle radius")
 
 
 func _test_stat_passive(failures: Array[String]) -> void:

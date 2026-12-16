@@ -176,6 +176,8 @@ func _apply_aoe() -> void:
 func _arena_pillars() -> Array:
 	var n: Node = get_parent()
 	while n != null:
+		if n.has_method("obstacles"):
+			return n.obstacles()
 		if n.has_method("pillar_positions"):
 			return n.pillar_positions()
 		n = n.get_parent()

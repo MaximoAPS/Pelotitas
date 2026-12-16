@@ -487,13 +487,19 @@ static func duel_spawn_positions() -> Array[Vector2]:
 	]
 
 
-## true si el segmento a→b pasa por algún pilar (círculos de radio r).
+## true si el segmento a→b pasa por algún obstáculo. Cada obstáculo es un Vector2
+## (pilar de radio r) o un Vector3(x, y, radio propio); en ese caso r corre el radio
+## en la misma medida que lo corre respecto de PILLAR_RADIUS (r = PILLAR_RADIUS - 4 → radio - 4).
 static func line_blocked(a: Vector2, b: Vector2, pillars: Array, r: float = PILLAR_RADIUS) -> bool:
 	var ab := b - a
 	var len2 := ab.length_squared()
 	for c in pillars:
-		var t := 0.0 if len2 < 0.0001 else clampf((Vector2(c) - a).dot(ab) / len2, 0.0, 1.0)
-		if (a + ab * t).distance_to(Vector2(c)) < r:
+		var center := Vector2(c.x, c.y)
+		var rad := r
+		if c is Vector3:
+			rad = maxf(1.0, c.z + (r - PILLAR_RADIUS))
+		var t := 0.0 if len2 < 0.0001 else clampf((center - a).dot(ab) / len2, 0.0, 1.0)
+		if (a + ab * t).distance_to(center) < rad:
 			return true
 	return false
 

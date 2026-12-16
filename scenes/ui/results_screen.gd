@@ -54,8 +54,9 @@ func show_results(winner_id: int, local_player_id: int = 1, xp: Dictionary = {})
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
 	var sub_text := _subtitle(won, tie)
-	if won and int(xp.get("campaign_index", -1)) == Campaign.count() - 1 and int(xp.get("bonus", 0)) > 0:
-		sub_text = "¡Ganaste el torneo! Los rivales ahora suben con vos."
+	var ci := int(xp.get("campaign_index", -1))
+	if won and ci >= 0 and Campaign.is_cup_final(ci) and int(xp.get("bonus", 0)) > 0:
+		sub_text = "¡Ganaste el torneo! Se abre el segundo torneo." if Campaign.cup_of(ci) == 1 else "¡Ganaste el segundo torneo! Los rivales ahora suben con vos."
 	var sub := Ui.label(sub_text, 34, Ui.TEXT_DIM)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(sub)
