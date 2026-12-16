@@ -4,10 +4,10 @@
 
 [resource]
 script = ExtResource("1")
-ability_id = "burbuja"
-ability_name = "Burbuja"
-element = 1
-description = "Burbuja lenta y pesada que persigue al rival."
-cooldown = 6.0
-ui_icon = "bubble"
-bot_range = 1000.0
+ability_id = "estallido"
+ability_name = "Estallido"
+element = 0
+description = "Suelta tres minas en zigzag hacia el rival que explotan al rato."
+cooldown = 7.0
+ui_icon = "mines"
+bot_range = 650.0

@@ -1,10 +1,14 @@
 extends Control
-## Torneo: los 10 rivales en orden. Elegís uno desbloqueado, ves su kit y peleás.
+## Torneo: dos copas de rivales en orden (10 y 8). Elegís uno desbloqueado, ves su kit y su campo, y peleás.
 
 var _data: Dictionary
 var _sel: int = 0
 var _cards: Array[Button] = []
 var _detail: VBoxContainer
+var _cup: int = 1
+var _grid: GridContainer
+var _head: Label
+var _tabs: Array[Button] = []
 
 
 func _ready() -> void:
@@ -21,20 +25,25 @@ func _ready() -> void:
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left.add_theme_constant_override("separation", 16)
 	row.add_child(left)
-	var beaten := Campaign.beaten(_data)
-	var head := Ui.label(tr("%s · %d de %d rivales vencidos") % [Progression.display_name_of(_data), mini(beaten, Campaign.count()), Campaign.count()], 32, Ui.TEXT_DIM)
-	left.add_child(head)
-	var grid := GridContainer.new()
-	grid.columns = 5
-	grid.add_theme_constant_override("h_separation", 18)
-	grid.add_theme_constant_override("v_separation", 18)
-	grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	left.add_child(grid)
-	for i in Campaign.count():
-		var card := _rival_card(i)
-		grid.add_child(card)
-		_cards.append(card)
-		Ui.pop_in(card, 0.03 * i)
+	_cup = Campaign.cup_of(_sel)
+	var tabs := HBoxContainer.new()
+	tabs.add_theme_constant_override("separation", 14)
+	left.add_child(tabs)
+	for cup in [1, 2]:
+		var open: bool = cup == 1 or Campaign.is_complete(_data)
+		var tb := Ui.button("Primer torneo" if cup == 1 else ("Segundo torneo" if open else "Segundo torneo (bloqueado)"), _show_cup.bind(cup), "", 64, 28)
+		tb.toggle_mode = true
+		tb.disabled = not open
+		tabs.add_child(tb)
+		_tabs.append(tb)
+	_head = Ui.label("", 30, Ui.TEXT_DIM)
+	left.add_child(_head)
+	_grid = GridContainer.new()
+	_grid.columns = 5
+	_grid.add_theme_constant_override("h_separation", 18)
+	_grid.add_theme_constant_override("v_separation", 18)
+	_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	left.add_child(_grid)
 
 	var detail_panel := PanelContainer.new()
 	detail_panel.theme_type_variation = "CardPanel"
@@ -43,8 +52,28 @@ func _ready() -> void:
 	_detail = VBoxContainer.new()
 	_detail.add_theme_constant_override("separation", 14)
 	detail_panel.add_child(_detail)
-	_select(_sel)
+	_show_cup(_cup)
 	Sfx.music("menu")
+
+
+## Muestra los rivales de una copa en la grilla.
+func _show_cup(cup: int) -> void:
+	_cup = cup
+	for k in _tabs.size():
+		_tabs[k].set_pressed_no_signal(k + 1 == cup)
+	for c in _grid.get_children():
+		c.queue_free()
+	_cards.clear()
+	var a := Campaign.cup_start(cup)
+	var b := Campaign.cup_end(cup)
+	var won_here := clampi(Campaign.beaten(_data) - a, 0, b - a)
+	_head.text = tr("%s · %d de %d rivales vencidos") % [Progression.display_name_of(_data), won_here, b - a]
+	for i in range(a, b):
+		var card := _rival_card(i)
+		_grid.add_child(card)
+		_cards.append(card)
+		Ui.pop_in(card, 0.03 * (i - a))
+	_select(_sel if Campaign.cup_of(_sel) == cup else a)
 
 
 func _rival_card(i: int) -> Button:
@@ -63,7 +92,7 @@ func _rival_card(i: int) -> Button:
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_theme_constant_override("separation", 4)
 	b.add_child(box)
-	var num := Ui.label("%d" % (i + 1), 26, Ui.TEXT_DIM)
+	var num := Ui.label("%d" % (i - Campaign.cup_start(Campaign.cup_of(i)) + 1), 26, Ui.TEXT_DIM)
 	num.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(num)
 	var por: Control = BallPortrait.new().setup(int(r.element), 46.0, "win" if won else "") if unlocked else _silhouette(46.0)
@@ -83,9 +112,10 @@ func _rival_card(i: int) -> Button:
 
 func _select(i: int) -> void:
 	_sel = i
+	var a := Campaign.cup_start(_cup)
 	for k in _cards.size():
-		_cards[k].set_pressed_no_signal(k == i)
-		_mark_card(_cards[k], k == i)
+		_cards[k].set_pressed_no_signal(k + a == i)
+		_mark_card(_cards[k], k + a == i)
 	for c in _detail.get_children():
 		c.queue_free()
 	var r := Campaign.rival(i)
@@ -102,8 +132,11 @@ func _select(i: int) -> void:
 	tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(tb)
 	tb.add_child(Ui.label(r.name if unlocked else tr("Rival %d") % (i + 1), 52, Ui.TEXT, true))
-	var stats := Campaign.rival_stats(i, int(_data.get("level", 1)), Campaign.is_complete(_data))
-	tb.add_child(Ui.label(tr("%s · Nivel %d") % [GameRules.element_label(int(r.element)), int(stats.level)], 30, pal[1]))
+	var stats := Campaign.rival_stats(i, int(_data.get("level", 1)), Campaign.cup_complete(_data, Campaign.cup_of(i)))
+	var el_text := GameRules.element_label(int(r.element))
+	if r.has("element2"):
+		el_text = tr("%s y %s") % [el_text, GameRules.element_label(int(r.element2))]
+	tb.add_child(Ui.label(tr("%s · Nivel %d") % [el_text, int(stats.level)], 30, pal[1]))
 	if not unlocked:
 		var lock := Ui.label(tr("Ganale a %s para desbloquearlo.") % tr(Campaign.rival(i - 1).name) if i > 0 else "", 30, Ui.TEXT_DIM)
 		lock.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -117,7 +150,9 @@ func _select(i: int) -> void:
 	kit.add_theme_constant_override("separation", 16)
 	_detail.add_child(kit)
 	for id in r.kit:
-		kit.add_child(_kit_item(id, int(r.rank)))
+		if str(id) != "":
+			kit.add_child(_kit_item(id, int(r.rank)))
+	kit.add_child(_kit_item(SkillCatalog.DASH_ID, int(r.rank)))
 	if not str(r.passive).is_empty():
 		kit.add_child(_kit_item(r.passive, 1))
 	var spacer := Control.new()
@@ -127,8 +162,10 @@ func _select(i: int) -> void:
 	var rw := Ui.label(reward, 28, Ui.PRIMARY if not won else Ui.TEXT_DIM)
 	rw.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_detail.add_child(rw)
-	if bool(r.pillars):
-		_detail.add_child(Ui.label("Arena con pilares", 26, Ui.TEXT_DIM))
+	var field := Campaign.field_of(i)
+	var fl := Ui.label(tr("Campo: %s. %s") % [tr(ArenaLayout.display_name(field)), tr(ArenaLayout.description(field))], 26, Ui.TEXT_DIM)
+	fl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_detail.add_child(fl)
 	_detail.add_child(Ui.button("PELEAR", _fight, "PrimaryButton", 130, 52))
 
 

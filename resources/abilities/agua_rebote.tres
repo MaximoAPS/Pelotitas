@@ -4,10 +4,10 @@
 
 [resource]
 script = ExtResource("1")
-ability_id = "muro_de_fuego"
-ability_name = "Muro de Fuego"
-element = 0
-description = "Tres llamas quietas frente a vos que queman y frenan tiros."
-cooldown = 7.0
-ui_icon = "firewall"
-bot_range = 420.0
+ability_id = "rebote"
+ability_name = "Rebote"
+element = 1
+description = "Tiro que rebota tres veces en paredes y obstáculos."
+cooldown = 4.5
+ui_icon = "bounce"
+bot_range = 1100.0

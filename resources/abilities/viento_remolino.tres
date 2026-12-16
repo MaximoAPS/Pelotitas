@@ -4,10 +4,10 @@
 
 [resource]
 script = ExtResource("1")
-ability_id = "rafaga"
-ability_name = "Ráfaga"
+ability_id = "remolino"
+ability_name = "Remolino"
 element = 3
-description = "Abanico de tres tiros rápidos."
-cooldown = 4.5
-ui_icon = "gust"
-bot_range = 900.0
+description = "Remolino quieto delante tuyo: atrae a la pelotita rival y se traga sus tiros."
+cooldown = 7.0
+ui_icon = "vortex"
+bot_range = 520.0

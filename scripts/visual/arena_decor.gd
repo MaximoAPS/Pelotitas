@@ -5,7 +5,8 @@ class_name ArenaDecor
 ## con runas del color del tema. La física vive en los StaticBody2D de la arena.
 
 var rect: Rect2 = Rect2()
-var pillars: Array[Vector2] = []
+var pillars: Array = []  # Vector3(x, y, radio)
+var hot: Array = []  # bool por obstáculo: quema al tocarlo
 var danger: float = 0.0  # 0..1 cuánto se achicó la arena
 var theme_data: Dictionary = ArenaTheme.of(3)
 var _pulse: float = 0.0
@@ -23,9 +24,10 @@ func _ready() -> void:
 	add_child(_back)
 
 
-func set_layout(p_rect: Rect2, p_pillars: Array[Vector2], p_danger: float) -> void:
+func set_layout(p_rect: Rect2, p_pillars: Array, p_danger: float, p_hot: Array = []) -> void:
 	rect = p_rect
 	pillars = p_pillars
+	hot = p_hot
 	if p_danger > danger:
 		_pulse = 1.0
 	danger = p_danger
@@ -35,6 +37,12 @@ func set_layout(p_rect: Rect2, p_pillars: Array[Vector2], p_danger: float) -> vo
 	queue_redraw()
 	if _back:
 		_back.queue_redraw()
+
+
+## Obstáculos que se mueven: posiciones nuevas cada cuadro (el dibujo ya se repite en _process).
+func set_obstacles(p_pillars: Array, p_hot: Array) -> void:
+	pillars = p_pillars
+	hot = p_hot
 
 
 func set_theme_element(element: int) -> void:
@@ -115,8 +123,11 @@ func _draw() -> void:
 		_draw_post(c, t, wall, edge_col)
 	if _pulse > 0.0:
 		draw_rect(inner, Color(1, 0.3, 0.3, _pulse * 0.8), false, 12.0 * _pulse + 2.0)
-	for p in pillars:
-		_draw_pillar(p, glow)
+	for i in pillars.size():
+		var c = pillars[i]
+		var r := float(c.z) if c is Vector3 else GameRules.PILLAR_RADIUS
+		var is_hot := i < hot.size() and bool(hot[i])
+		_draw_pillar(Vector2(c.x, c.y), glow, r, is_hot)
 
 
 func _draw_backdrop() -> void:
@@ -146,9 +157,15 @@ func _draw_post(c: Vector2, t: float, wall: Color, gem: Color) -> void:
 	draw_circle(c + Vector2(-r * 0.12, -r * 0.14), r * 0.14, Color(1, 1, 1, 0.8))
 
 
-func _draw_pillar(p: Vector2, glow: Color) -> void:
-	var r := GameRules.PILLAR_RADIUS
+func _draw_pillar(p: Vector2, glow: Color, r: float = GameRules.PILLAR_RADIUS, is_hot: bool = false) -> void:
 	var base: Color = theme_data.pillar
+	if is_hot:
+		# Los que queman: piedra al rojo con brillo que late.
+		base = Color(0.55, 0.16, 0.08)
+		glow = Color(1.0, 0.55, 0.15)
+		var h := 0.6 + 0.4 * sin(_t * 5.0 + p.x * 0.02)
+		for s in 3:
+			draw_circle(p, r * (1.5 - s * 0.15), Color(1.0, 0.4, 0.1, 0.07 * h))
 	# Sombra proyectada y base.
 	draw_circle(p + Vector2(10, 16), r * 1.06, Color(0, 0, 0, 0.32))
 	draw_circle(p + Vector2(0, 6), r * 1.02, base.darkened(0.45))
@@ -158,7 +175,10 @@ func _draw_pillar(p: Vector2, glow: Color) -> void:
 		var k := float(s) / 6.0
 		draw_circle(p + Vector2(-6, -8) * k, r * (0.92 - k * 0.55), base.lerp(Color.WHITE, 0.05 + k * 0.14))
 	draw_arc(p, r, 0, TAU, 44, base.darkened(0.6), 4.0, true)
-	# Runas que laten.
+	# Runas que laten (los muros hechos de piezas chicas van sin runas).
+	if r < 36.0:
+		draw_circle(p, r * 0.3, Color(glow, 0.5 + 0.3 * sin(_t * 2.0 + p.x * 0.013)))
+		return
 	var g := 0.55 + 0.45 * sin(_t * 2.0 + p.x * 0.013 + p.y * 0.007)
 	draw_arc(p, r * 0.66, 0, TAU, 40, Color(glow, 0.25 * g), 9.0, true)
 	draw_arc(p, r * 0.66, 0, TAU, 40, Color(glow, 0.85 * g), 2.5, true)

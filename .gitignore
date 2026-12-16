@@ -28,3 +28,7 @@ export_presets.cfg
 build/
 *.apk
 debug-*.log
+
+# Servidor de señalización
+server/node_modules/
+server/.wrangler/

@@ -1,8 +1,9 @@
 extends Node
 class_name Loadout
-## Contenedor de habilidades equipadas: 3 usables + 1 pasiva
+## Contenedor de habilidades equipadas: 3 botones + Embestida (slot 3, botón propio) + 1 pasiva
 
-const MAX_USABLE_ABILITIES = 3
+const MAX_USABLE_ABILITIES = 4
+const DASH_SLOT = 3
 const MAX_PASSIVE_ABILITIES = 1
 
 var usable_abilities  # Completely untyped variable
@@ -16,7 +17,7 @@ func _init() -> void:
 	usable_abilities.resize(MAX_USABLE_ABILITIES)
 
 
-## Equipa una habilidad usable en un slot (0-2)
+## Equipa una habilidad usable en un slot (0-2, o 3 para la Embestida)
 func equip_usable(ability, slot: int) -> bool:
 	if slot < 0 or slot >= MAX_USABLE_ABILITIES:
 		push_error("[Loadout] Slot inválido: %d" % slot)
@@ -56,7 +57,7 @@ func refresh_cooldown_mods() -> void:
 			ability.cd_mult = 1.0
 
 
-## Usa una habilidad del slot (0-2) con dirección de apuntado
+## Usa una habilidad del slot (0-3) con dirección de apuntado
 func use_ability(slot: int, aim_direction: Vector2 = Vector2.RIGHT) -> bool:
 	if slot < 0 or slot >= MAX_USABLE_ABILITIES:
 		return false

@@ -4,10 +4,10 @@
 
 [resource]
 script = ExtResource("1")
-ability_id = "vendaval"
-ability_name = "Vendaval"
-element = 3
-description = "Soplo alrededor tuyo: borra tiros cercanos y empuja."
-cooldown = 6.0
-ui_icon = "gale"
-bot_range = 280.0
+ability_id = "charco"
+ability_name = "Charco"
+element = 1
+description = "Charco delante tuyo: el rival resbala encima y los golpes lo empujan más."
+cooldown = 8.0
+ui_icon = "puddle"
+bot_range = 420.0

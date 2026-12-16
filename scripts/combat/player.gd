@@ -43,17 +43,34 @@ var player_index: int = 0
 var elemento: int = 0
 var loadout = null  # Loadout type - untyped to avoid circular dependency
 var last_wall_collision_speed: float = 0.0
+## Pausa entre quemaduras de un obstáculo que quema.
+var _hot_cd: float = 0.0
 var _rmb_held: bool = false
 var pre_slide_velocity: Vector2 = Vector2.ZERO
 var _pre_slide_frame: int = -1
 var _aim_hint: Line2D
 ## IA del rival (null = jugador humano o dummy quieto).
-var brain: BotBrain = null
+var brain = null  # BotBrain (o LegacyBotBrain en las simulaciones)
 var visual: BallVisual
 var _mood_t: float = 0.0
 ## Modificadores de la pasiva equipada (ver StatPassive).
 var mods: Dictionary = {}
 var _regen_acc: float = 0.0
+
+## Red: el dueño manda posición y velocidad 20 veces por segundo (ver
+## player_prefab.tscn). El otro jugador no salta de un envío al siguiente:
+## predice con la velocidad y se acerca suave a esa posición.
+const NET_SMOOTH: float = 18.0      # qué tan rápido alcanza la posición predicha
+const NET_SNAP_PX: float = 220.0    # más lejos que esto, salta de una
+const NET_MAX_PREDICT: float = 0.15 # segundos que predice sin envíos nuevos
+var net_pos: Vector2 = Vector2.ZERO:
+	set(value):
+		net_pos = value
+		_net_age = 0.0
+		_net_has = true
+var net_vel: Vector2 = Vector2.ZERO
+var _net_age: float = 0.0
+var _net_has: bool = false
 
 
 func _ready() -> void:
@@ -75,9 +92,13 @@ func _ready() -> void:
 
 
 func _acceleration(max_speed: float) -> float:
-	if aceleracion > 0.0:
-		return aceleracion
-	return GameRules.acceleration_for(max_speed)
+	var a := aceleracion if aceleracion > 0.0 else GameRules.acceleration_for(max_speed)
+	return a * (Projectile.PUDDLE_ACCEL if puddle_t > 0.0 else 1.0)
+
+
+## Encima de un Charco rival los golpes empujan más.
+func impact_mult() -> float:
+	return Projectile.PUDDLE_IMPACT if puddle_t > 0.0 else 1.0
 
 
 func _max_speed_px() -> float:
@@ -92,9 +113,14 @@ func mod(key: String, default_value: float = 1.0) -> float:
 func _apply_drive(input_dir: Vector2, delta: float) -> void:
 	var max_speed := _max_speed_px()
 	var effective_accel := _acceleration(max_speed)
+	# Más rápido que vmax (después de un choque o un empujón): el stick empuja como antes,
+	# así el arranque ágil no frena ni estira los golpes contra pelotitas y paredes.
+	var slow_down := GameRules.overspeed_decel(max_speed) * (Projectile.PUDDLE_ACCEL if puddle_t > 0.0 else 1.0)
+	if velocity.length() > max_speed:
+		effective_accel = minf(effective_accel, slow_down)
 	var had_input := input_dir.length() > 0.01
 	var dir := input_dir.normalized() if had_input else Vector2.ZERO
-	var a_net := GameRules.compose_drive_accel(velocity, dir, max_speed, effective_accel)
+	var a_net := GameRules.compose_drive_accel(velocity, dir, max_speed, effective_accel, slow_down)
 	velocity += a_net * delta
 
 
@@ -185,8 +211,10 @@ func _controls_blocked() -> bool:
 
 
 func _physics_process(delta: float) -> void:
+	puddle_t = maxf(0.0, puddle_t - delta)
 	var is_dummy = _is_dummy()
 	if not is_dummy and Net.is_networked() and not Net.has_authority(self):
+		_follow_network(delta)
 		return
 	if not is_dummy:
 		_handle_input(delta)
@@ -198,6 +226,23 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	_handle_wall_collisions(pre_slide_velocity)
 	_handle_player_collisions()
+	if Net.is_networked() and not is_dummy:
+		net_pos = position
+		net_vel = velocity
+
+
+## Jugador remoto: predice dónde está con la última posición y velocidad
+## recibidas y se acerca suave, así 20 envíos por segundo no se ven a saltos.
+func _follow_network(delta: float) -> void:
+	if not _net_has:
+		return
+	_net_age += delta
+	var target := net_pos + net_vel * minf(_net_age, NET_MAX_PREDICT)
+	if position.distance_to(target) > NET_SNAP_PX:
+		position = target
+	else:
+		position = position.lerp(target, 1.0 - exp(-NET_SMOOTH * delta))
+	velocity = net_vel
 
 
 func _tick_regen(delta: float) -> void:
@@ -239,6 +284,9 @@ func _handle_input(delta: float) -> void:
 			loadout.use_ability(1, fire_dir)
 		if Input.is_action_just_pressed("ability_3"):
 			loadout.use_ability(2, fire_dir)
+		if Input.is_action_just_pressed("ability_dash"):
+			var dash_dir: Vector2 = input_dir if input_dir.length_squared() > 0.01 else fire_dir
+			loadout.use_ability(Loadout.DASH_SLOT, dash_dir.normalized())
 	_rmb_held = rmb
 
 
@@ -268,12 +316,23 @@ func _handle_dummy_ai(delta: float) -> void:
 
 ## Daño acumulado por fuente (para balancear con tests/bot_match).
 static var damage_stats: Dictionary = {}
+## Daño recibido por esta pelotita, por fuente (para tests y balance).
+var damage_taken_by: Dictionary = {}
+## Choques contra pared que hicieron daño: cantidad y suma de velocidades.
+var wall_hits: int = 0
+## Segundos que le quedan encima de un Charco rival (lo renueva el charco cada cuadro).
+var puddle_t: float = 0.0
+var wall_speed_sum: float = 0.0
 
 
-func take_damage(amount: int, attacker_id: int = -1, impact: Vector2 = Vector2.ZERO, source: String = "") -> void:
+func take_damage(amount: int, attacker_id: int = -1, impact: Vector2 = Vector2.ZERO, source: String = "", push_masa: float = 0.0) -> void:
 	var is_dummy = _is_dummy()
 	if not is_dummy and Net.is_networked() and not Net.has_authority(self):
-		rpc_take_damage.rpc_id(get_multiplayer_authority(), amount, attacker_id, impact, source)
+		rpc_take_damage.rpc_id(get_multiplayer_authority(), amount, attacker_id, impact, source, push_masa)
+		return
+	# En red un golpe del rival puede llegar justo después de terminar la pelea;
+	# con el resultado ya decidido no cuenta, así los dos ven la misma vida final.
+	if Game.current_state == Game.GameState.POST_DUEL:
 		return
 	if current_health <= 0 or amount <= 0:
 		return
@@ -281,10 +340,15 @@ func take_damage(amount: int, attacker_id: int = -1, impact: Vector2 = Vector2.Z
 	if not is_equal_approx(mult, 1.0):
 		amount = maxi(1, int(round(amount * mult)))
 	damage_stats[source] = int(damage_stats.get(source, 0)) + mini(amount, current_health)
+	damage_taken_by[source] = int(damage_taken_by.get(source, 0)) + mini(amount, current_health)
 	current_health = max(0, current_health - amount)
 	print("[Player] %s recibió %d de daño, vida: %d/%d" % [pelotita_id, amount, current_health, max_health])
 	if impact.length_squared() > 0.0001:
-		velocity += impact
+		# Un empujón que no es choque elástico (explosión, onda) compara la masa de
+		# quien empuja con la tuya, como un choque: de casi 0 al doble.
+		if GameRules.push_scales_with_mass and push_masa > 0.0:
+			impact *= GameRules.mass_push_factor(push_masa, masa)
+		velocity += impact * impact_mult()
 
 
 ## Respuesta visual/sonora a un golpe (local; el número flota sobre la pelotita).
@@ -306,8 +370,8 @@ func _damage_feedback(amount: int) -> void:
 
 
 @rpc("any_peer", "reliable")
-func rpc_take_damage(amount: int, attacker_id: int, impact: Vector2, source: String = "") -> void:
-	take_damage(amount, attacker_id, impact, source)
+func rpc_take_damage(amount: int, attacker_id: int, impact: Vector2, source: String = "", push_masa: float = 0.0) -> void:
+	take_damage(amount, attacker_id, impact, source, push_masa)
 
 
 func heal(amount: int) -> void:
@@ -406,12 +470,18 @@ func set_normalized_speed(geometric_mean: float) -> void:
 func _handle_wall_collisions(previous_velocity: Vector2) -> void:
 	var incoming := previous_velocity
 	var did_bounce := false
+	_hot_cd = maxf(0.0, _hot_cd - get_physics_process_delta_time())
 	for i in range(get_slide_collision_count()):
 		var collision = get_slide_collision(i)
 		var collider = collision.get_collider()
 		
 		# Solo procesar colisiones con paredes (StaticBody2D)
 		if collider is StaticBody2D:
+			# Obstáculo que quema: daño fijo al tocarlo, aunque sea despacio.
+			if collider.has_meta("hot") and _hot_cd <= 0.0:
+				_hot_cd = ArenaLayout.HOT_COOLDOWN
+				take_damage(ArenaLayout.HOT_DAMAGE, -1, collision.get_normal() * 220.0, "burn")
+				Fx.burst(get_parent(), collision.get_position(), Color(1.0, 0.55, 0.15), 10, 260.0, 5.0, 0.35)
 			# Calcular velocidad de impacto (componente normal a la pared)
 			var normal = collision.get_normal()
 			var along := incoming.dot(normal)
@@ -424,8 +494,10 @@ func _handle_wall_collisions(previous_velocity: Vector2) -> void:
 			if approaching and impact_speed > 90.0:
 				_wall_feedback(collision.get_position(), normal, impact_speed)
 			if approaching and impact_speed > GameRules.WALL_DAMAGE_THRESHOLD:
-				var wall_damage = GameRules.compute_wall_damage(impact_speed, masa, _wall_shrink_steps())
+				var wall_damage = GameRules.compute_wall_damage(impact_speed, _wall_shrink_steps())
 				if wall_damage > 0:
+					wall_hits += 1
+					wall_speed_sum += impact_speed
 					print("[Player] %s chocó contra pared a %.1f px/s → %d daño" % [pelotita_id, impact_speed, wall_damage])
 					take_damage(wall_damage, -1, Vector2.ZERO, "wall")
 			if approaching and loadout:
@@ -498,9 +570,9 @@ func _apply_elastic_collision(other: Player, collision: KinematicCollision2D) ->
 	if other._pre_slide_frame != Engine.get_physics_frames():
 		other_pre = other.velocity
 	var deltas := GameRules.elastic_deltas(pre_slide_velocity, masa, other_pre, other.masa, normal, rebote_jugador, rebote_min_impulse)
-	velocity += deltas.a
+	velocity += deltas.a * impact_mult()
 	_bump_feedback(other, normal, (pre_slide_velocity - other_pre).length())
-	var other_delta: Vector2 = deltas.b
+	var other_delta: Vector2 = deltas.b * other.impact_mult()
 	if Net.is_offline() or Net.has_authority(other):
 		other.velocity += other_delta
 	else:

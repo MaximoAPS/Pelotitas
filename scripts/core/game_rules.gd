@@ -5,8 +5,8 @@ extends Node
 const PIXELS_PER_METER: float = 200.0
 const PLAYER_COLLISION_RADIUS: float = 28.0
 const PROJECTILE_SPAWN_OFFSET: float = 42.0
-## Seconds from 0 to vmax with stick/WASD held (accel = vmax / this).
-const ACCEL_TIME_TO_MAX: float = 1.5
+## Seconds from 0 to vmax with stick/WASD held (accel = vmax / this). Was 1.5; 0.6 since 15/12 to steer better.
+const ACCEL_TIME_TO_MAX: float = 0.6
 ## Seconds to lose one vmax of extra speed after collision/ability (not stick).
 const OVERSPEED_SLOWDOWN_TIME: float = 1.5
 
@@ -37,7 +37,8 @@ const ELASTIC_RESTITUTION: float = 1.0
 const ELASTIC_MIN_IMPULSE: float = 50.0
 
 const LEVEL_CAP_TIER_1: int = 10
-const XP_LOSS: int = 0
+## Perder también suma un poco (curva del 15/12, ver docs/PROGRESION.md).
+const XP_LOSS: int = 10
 const BASE_WIN_XP: int = 25
 const WIN_XP_PER_LEVEL_DIFF: int = 5
 const WIN_XP_MAX: int = 65
@@ -47,8 +48,13 @@ const CREATE_STAT_BASE: int = 50
 const CREATE_STAT_BONUS: int = 10
 const LEVELUP_STAT_POINTS: int = 10
 const LEVELUP_HP: int = 10
-const LEVELUP_MASA: float = 0.2
+const LEVELUP_MASA: float = 0.4
 const DEFAULT_MASA: float = 1.0
+## La masa cuenta como en un choque: empujones de ondas y explosiones y el daño de
+## la Embestida comparan las dos masas (mass_push_factor). Se puede apagar para simular.
+static var push_scales_with_mass: bool = true
+## La masa de tus tiros crece con tu propia masa (el daño no, solo empuje y choques).
+static var shot_mass_scales_with_owner: bool = true
 
 const SHRINK_INTERVAL: float = 30.0
 const SHRINK_AREA_STEP: float = 0.10
@@ -59,7 +65,12 @@ const VIEWPORT_SIZE := Vector2(1920, 1080)
 ## Playable field vs 1920x1080 viewport (0.75 = 25% smaller, centered).
 const ARENA_SCALE: float = 0.75
 const WALL_THICKNESS: float = 20.0
-const DEFAULT_LAN_PORT: int = 7777
+## Servidor de salas (señalización WebRTC) para jugar online. Cambialo por la
+## dirección donde lo despliegues (ver docs/WEB.md). Se puede pisar con
+## --signal=URL al lanzar el juego o con ?signal=URL en la versión web.
+const SIGNALING_URL: String = "wss://pelotitas.maximo-pere92.workers.dev"
+## Dígitos del código de sala (tiene que coincidir con CODE_LEN en server/rooms.js).
+const ROOM_CODE_LEN: int = 5
 
 ## GDD §1: duelo de 3:00; al terminar gana el de más HP (igual = empate).
 const MATCH_DURATION: float = 180.0
@@ -72,9 +83,9 @@ const DASH_SPEED_MULT: float = 2.4
 const DASH_WINDOW: float = 0.45
 const DASH_RAM_DAMAGE: int = 12
 ## Botón 3: especial de cada elemento.
-const FIREBALL_RADIUS: float = 120.0
-const FIREBALL_AOE_DAMAGE: int = 16
-const FIREBALL_HIT_DAMAGE: int = 12
+const FIREBALL_RADIUS: float = 90.0
+const FIREBALL_AOE_DAMAGE: int = 18
+const FIREBALL_HIT_DAMAGE: int = 15
 const WAVE_LIFETIME: float = 0.85
 const WAVE_DAMAGE: int = 14
 const WAVE_MASA: float = 3.0
@@ -84,6 +95,19 @@ const QUAKE_PUSH: float = 560.0
 const GUST_SHOTS: int = 3
 const GUST_SPREAD: float = 0.24
 const GUST_DAMAGE: int = 9
+# Muros (Muro de roca, Muro de fuego): piezas pegadas, sin huecos.
+const WALL_PIECES: int = 5
+const WALL_PIECE_SIZE: float = 2.25  # radio 8 px × 2,25 = 18 px
+const WALL_PIECE_GAP: float = 36.0
+# Onda expansiva (Temblor y Vendaval): canaliza, crece como anillo, la cortan
+# los pilares y la debilitan los tiros que toca, por porción.
+const WAVE_CHANNEL_TIME: float = 0.25
+const RING_GROW_TIME: float = 0.3
+const RING_SECTORS: int = 16
+const RING_SECTOR_MASS: float = 1.0  # masa de tiro que anula una porción
+const RING_SHOT_SLOW: float = 0.5
+const QUAKE_SHOT_CUT: float = 0.3
+const GALE_SHOT_CUT: float = 0.6
 
 
 static func acceleration_for(max_speed: float) -> float:
@@ -103,14 +127,17 @@ static func speed_friction(speed: float, max_speed: float, pad_accel: float) -> 
 
 ## a = a_pad (fixed mag, pad dir) + a_friction.
 ## Split a into parallel/perp to v. If |v| > vmax and a_parallel > 0, a_parallel *= 0.
-static func compose_drive_accel(current_velocity: Vector2, pad_dir: Vector2, max_speed: float, pad_accel: float) -> Vector2:
+## friction_accel: base del freno por encima de vmax (< 0 = usa pad_accel). Separarlo deja
+## cambiar el arranque sin que los empujones y choques se frenen distinto.
+static func compose_drive_accel(current_velocity: Vector2, pad_dir: Vector2, max_speed: float, pad_accel: float, friction_accel: float = -1.0) -> Vector2:
 	var a_pad := Vector2.ZERO
 	if pad_dir.length_squared() > 0.0001 and pad_accel > 0.0:
 		a_pad = pad_dir.normalized() * pad_accel
 	var speed := current_velocity.length()
 	var a_friction := Vector2.ZERO
 	if speed > 0.001:
-		a_friction = -(current_velocity / speed) * speed_friction(speed, max_speed, pad_accel)
+		var f_base := pad_accel if friction_accel < 0.0 else friction_accel
+		a_friction = -(current_velocity / speed) * speed_friction(speed, max_speed, f_base)
 	var a_total := a_pad + a_friction
 	if speed <= 0.001:
 		return a_total
@@ -143,6 +170,11 @@ static func combat_stats_from(data: Dictionary) -> Dictionary:
 
 static func speed_m_s_from_stat(velocidad: float, geometric_mean: float) -> float:
 	return maxf(velocidad, 0.01) / maxf(geometric_mean, 0.01)
+
+
+## Factor de un choque elástico para quien recibe: 2·m_a/(m_a+m_b). Vale 1 con masas iguales.
+static func mass_push_factor(m_attacker: float, m_target: float) -> float:
+	return 2.0 * maxf(m_attacker, 0.01) / (maxf(m_attacker, 0.01) + maxf(m_target, 0.01))
 
 
 static func compute_combat_damage(ataque: int, defensa: int) -> int:
@@ -196,7 +228,8 @@ static func max_health_from_bonus(bonus_hp: int) -> int:
 	return HP_BASE + maxi(bonus_hp, 0)
 
 
-## +10 HP o +0.2 masa. 10 rolls (create + 9 levels) → doble HP o triple masa.
+## +10 HP o +0.4 masa. 10 rolls (create + 9 levels) → doble HP o masa 5.
+## Con 0.4 de masa queda parejo con +10 de vida (simulado el 15/12, ver docs/BALANCE_MASA.md).
 static func apply_vitality_roll(data: Dictionary) -> String:
 	if randi() % 2 == 0:
 		data["bonus_hp"] = int(data.get("bonus_hp", 0)) + LEVELUP_HP
@@ -352,17 +385,21 @@ static func dominant_element(weights: Dictionary) -> int:
 	return tied[randi() % tied.size()]
 
 
-static func compute_wall_damage(impact_speed: float, masa: float, shrink_steps: int = 0) -> int:
+## Solo depende de la velocidad del choque (desde 15/12 ya no multiplica por la masa propia:
+## la masa ya actúa haciendo más lentos los rebotes que recibís).
+static func compute_wall_damage(impact_speed: float, shrink_steps: int = 0) -> int:
 	if impact_speed <= WALL_DAMAGE_THRESHOLD:
 		return 0
-	var raw: float = (impact_speed - WALL_DAMAGE_THRESHOLD) * WALL_DAMAGE_MULTIPLIER * masa * wall_damage_scale(shrink_steps)
+	var raw: float = (impact_speed - WALL_DAMAGE_THRESHOLD) * WALL_DAMAGE_MULTIPLIER * wall_damage_scale(shrink_steps)
 	return maxi(0, int(ceil(raw)))
 
 
+## Cada nivel pide 1,25 veces el anterior (125 para el 2, 745 para el 10; 3.224 en total).
+const XP_LEVEL_GROWTH: float = 1.25
+
+
 static func xp_required_for_level(level: int) -> int:
-	if level <= 1:
-		return int(round(100.0 * pow(1.5, 0.0)))
-	return int(round(100.0 * pow(1.5, float(level - 1))))
+	return int(round(100.0 * pow(XP_LEVEL_GROWTH, float(maxi(level, 1) - 1))))
 
 
 static func calculate_win_xp(your_level: int, opponent_level: int) -> int:
@@ -448,6 +485,29 @@ static func duel_spawn_positions() -> Array[Vector2]:
 		Vector2(origin.x + inset_x, center_y),
 		Vector2(origin.x + size.x - inset_x, center_y),
 	]
+
+
+## true si el segmento a→b pasa por algún obstáculo. Cada obstáculo es un Vector2
+## (pilar de radio r) o un Vector3(x, y, radio propio); en ese caso r corre el radio
+## en la misma medida que lo corre respecto de PILLAR_RADIUS (r = PILLAR_RADIUS - 4 → radio - 4).
+static func line_blocked(a: Vector2, b: Vector2, pillars: Array, r: float = PILLAR_RADIUS) -> bool:
+	var ab := b - a
+	var len2 := ab.length_squared()
+	for c in pillars:
+		var center := Vector2(c.x, c.y)
+		var rad := r
+		if c is Vector3:
+			rad = maxf(1.0, c.z + (r - PILLAR_RADIUS))
+		var t := 0.0 if len2 < 0.0001 else clampf((center - a).dot(ab) / len2, 0.0, 1.0)
+		if (a + ab * t).distance_to(center) < rad:
+			return true
+	return false
+
+
+## Porción del anillo (0..sectors-1) hacia la que apunta dir.
+static func ring_sector(dir: Vector2, sectors: int = RING_SECTORS) -> int:
+	var a := fposmod(dir.angle(), TAU)
+	return int(floor(a / TAU * sectors)) % sectors
 
 
 static func arena_pillars() -> Array[Vector2]:

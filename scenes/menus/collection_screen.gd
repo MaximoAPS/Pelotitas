@@ -183,6 +183,7 @@ func _name_field(text: String) -> LineEdit:
 	e.custom_minimum_size = Vector2(0, 96)
 	e.add_theme_font_size_override("font_size", 40)
 	e.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	Ui.touch_text_prompt(e, "Nombre")
 	return e
 
 
@@ -268,7 +269,7 @@ func _build_tree() -> Control:
 	neutral.add_theme_constant_override("separation", 16)
 	left.add_child(neutral)
 	neutral.add_child(_badge(SkillCatalog.DASH_ID, 96.0))
-	var nl := Ui.label("Embestida (neutral): se sube con puntos de tu elemento.", 24, Ui.TEXT_DIM)
+	var nl := Ui.label("Embestida (neutral): tiene su propio botón y se sube con puntos de tu elemento.", 24, Ui.TEXT_DIM)
 	nl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	neutral.add_child(nl)
 
@@ -352,7 +353,9 @@ func _refresh_tree() -> void:
 	var kit := Progression.kit_of(data)
 	var tags := {}
 	for i in 3:
-		tags[str(kit.loadout[i])] = str(i + 1)
+		if str(kit.loadout[i]) != "":
+			tags[str(kit.loadout[i])] = str(i + 1)
+	tags[SkillCatalog.DASH_ID] = "E"
 	if not str(kit.passive).is_empty():
 		tags[str(kit.passive)] = "P"
 	for id in _badges:
@@ -370,8 +373,9 @@ func _refresh_tree() -> void:
 	# Botones equipados.
 	for c in _slots_box.get_children():
 		c.queue_free()
-	var slot_ids := [kit.loadout[0], kit.loadout[1], kit.loadout[2], kit.passive]
-	for i in 4:
+	# En pantalla: Botón 1, Botón 2, Embestida (botón propio), Botón 3 y Pasiva.
+	var slot_ids := [kit.loadout[0], kit.loadout[1], SkillCatalog.DASH_ID, kit.loadout[2], kit.passive]
+	for i in 5:
 		var v := VBoxContainer.new()
 		v.add_theme_constant_override("separation", 2)
 		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -387,7 +391,7 @@ func _refresh_tree() -> void:
 			b.tapped.connect(_on_skill_tapped)
 			b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 			v.add_child(b)
-		var l := Ui.label(["Botón 1", "Botón 2", "Botón 3", "Pasiva"][i], 22, Ui.TEXT_DIM)
+		var l := Ui.label(["Botón 1", "Botón 2", "Embestida", "Botón 3", "Pasiva"][i], 22, Ui.TEXT_DIM)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(l)
 	_fill_detail(data, kit)
@@ -409,7 +413,7 @@ func _fill_detail(data: Dictionary, kit: Dictionary) -> void:
 	var el := SkillCatalog.element_of(id)
 	var color: Color = GameRules.element_palette(el)[1] if el >= 0 else Color(0.8, 0.78, 1.0)
 	_detail.add_child(Ui.label(SkillCatalog.display_name(id), 42, Ui.TEXT, true))
-	var kind: String = {"shot": "Disparo (botón 1)", "usable": "Activable (botón 2 o 3)", "passive": "Pasiva"}.get(t, "")
+	var kind: String = {"shot": "Disparo", "usable": "Activable", "passive": "Pasiva"}.get(t, "")
 	var rank_txt := "" if rank == 0 else (tr(" · Nivel %d de %d") % [rank, max_rank] if max_rank > 1 else tr(" · Aprendida"))
 	_detail.add_child(Ui.label(tr(kind) + rank_txt, 26, color))
 	var desc := Ui.label(str(info.get("desc", "")), 28, Ui.TEXT)
@@ -438,14 +442,17 @@ func _fill_detail(data: Dictionary, kit: Dictionary) -> void:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 12)
 		_detail.add_child(row)
+		if id == SkillCatalog.DASH_ID:
+			var own := Ui.label("Tiene su propio botón, entre el 2 y el 3.", 24, Ui.TEXT_DIM)
+			own.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			own.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			row.add_child(own)
+			return
 		match t:
-			"shot":
-				if kit.loadout[0] != id:
-					row.add_child(_equip_btn("Usar en botón 1", id, 0))
-			"usable":
-				for slot in [1, 2]:
+			"shot", "usable":
+				for slot in 3:
 					if kit.loadout[slot] != id:
-						row.add_child(_equip_btn(tr("Poner en botón %d") % (slot + 1), id, slot))
+						row.add_child(_equip_btn(tr("Botón %d") % (slot + 1), id, slot))
 			"passive":
 				row.add_child(_equip_btn("Quitar pasiva" if kit.passive == id else "Equipar pasiva", id, 3))
 

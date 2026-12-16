@@ -198,6 +198,18 @@ func _fill_defaults(data: Dictionary) -> void:
 		data["name"] = ["Fueguito", "Gotita", "Piedrita", "Brisita"][clampi(el, 0, 3)]
 	if not data.has("wins"):
 		data["wins"] = 0
+	# Habilidades que cambiaron de nombre: se llevan el rango y el lugar en los botones.
+	for old in SkillCatalog.RENAMED:
+		var new_id: String = SkillCatalog.RENAMED[old]
+		if data.ranks.has(old):
+			data.ranks[new_id] = maxi(int(data.ranks.get(new_id, 0)), int(data.ranks[old]))
+			data.ranks.erase(old)
+		var lo = data.kit.get("loadout", [])
+		if lo is Array:
+			for i in lo.size():
+				if str(lo[i]) == old:
+					# Si ya la tenía en otro botón, ese botón queda libre.
+					lo[i] = "" if new_id in lo else new_id
 	if not data.has("losses"):
 		data["losses"] = 0
 	if not data.get("campaign") is Dictionary:
@@ -260,16 +272,17 @@ func equip_skill(pelotita_id: String, id: String, slot: int) -> bool:
 		if t != "passive":
 			return false
 		kit.passive = "" if kit.passive == id else id
-	elif slot == 0:
-		if t != "shot":
+	elif slot in [0, 1, 2]:
+		if not t in ["shot", "usable"] or id == SkillCatalog.DASH_ID:
 			return false
-		kit.loadout[0] = id
-	elif slot in [1, 2]:
-		if t != "usable":
-			return false
-		var other := 3 - slot
-		if kit.loadout[other] == id:
+		var other: int = kit.loadout.find(id)
+		if other >= 0 and other != slot:
 			kit.loadout[other] = kit.loadout[slot]
+		elif other < 0 and str(kit.loadout[slot]) != "":
+			# Lo que estaba en ese botón pasa a un botón vacío, si hay.
+			var empty: int = kit.loadout.find("")
+			if empty >= 0:
+				kit.loadout[empty] = kit.loadout[slot]
 		kit.loadout[slot] = id
 	else:
 		return false
@@ -282,7 +295,11 @@ func kit_of(data: Dictionary) -> Dictionary:
 	var el := int(data.get("dominant_element", 0))
 	var src: Dictionary = data.get("kit", {})
 	var kit := {"loadout": src.get("loadout", []), "ranks": data.get("ranks", {}), "passive": src.get("passive", "")}
-	return SkillCatalog.sanitize_kit(kit, el)
+	var out := SkillCatalog.sanitize_kit(kit, el)
+	# Guarda el kit sin la Embestida, que ahora tiene su propio botón.
+	if src is Dictionary and src.get("loadout", []) is Array and SkillCatalog.DASH_ID in src.get("loadout", []):
+		src["loadout"] = out.loadout.duplicate()
+	return out
 
 
 func points_total(data: Dictionary) -> int:

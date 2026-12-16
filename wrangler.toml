@@ -1,0 +1,23 @@
+# Solo para las vistas previas de los PR (Workers Builds corre
+# `npx wrangler preview` desde la raíz del repo). El despliegue de
+# producción usa server/wrangler.toml; si cambiás uno, cambiá el otro.
+name = "pelotitas"
+main = "server/worker.js"
+compatibility_date = "2025-06-01"
+
+# Relevo TURN de Metered: el nombre de la app no es secreto.
+# La clave va como secreto METERED_API_KEY en Cloudflare.
+[vars]
+METERED_APP = "pelotitas"
+
+[[durable_objects.bindings]]
+name = "LOBBY"
+class_name = "Lobby"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Lobby"]
+
+[[previews.durable_objects.bindings]]
+name = "LOBBY"
+class_name = "Lobby"
