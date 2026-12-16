@@ -21,11 +21,6 @@ static func draw(ci: CanvasItem, icon: String, c: Vector2, s: float, col: Color)
 		"quake":
 			ci.draw_polyline(PackedVector2Array([c + Vector2(-s, s * 0.2), c + Vector2(-s * 0.45, -s * 0.3), c + Vector2(0, s * 0.3), c + Vector2(s * 0.45, -s * 0.3), c + Vector2(s, s * 0.2)]), col, s * 0.2, true)
 			ci.draw_arc(c + Vector2(0, s * 0.2), s * 1.1, PI * 1.15, PI * 1.85, 16, Color(col, 0.6), s * 0.1, true)
-		"firewall":
-			for k in [-1, 0, 1]:
-				var o := c + Vector2(s * 0.62 * k, s * 0.25)
-				ci.draw_colored_polygon(PackedVector2Array([o + Vector2(-s * 0.26, 0), o + Vector2(0, -s * (0.85 if k == 0 else 0.62)), o + Vector2(s * 0.26, 0), o + Vector2(0, s * 0.22)]), col)
-			ci.draw_line(c + Vector2(-s, s * 0.6), c + Vector2(s, s * 0.6), Color(col, 0.6), s * 0.12, true)
 		"embers":
 			for a in [-0.6, -0.3, 0.0, 0.3, 0.6]:
 				var d := Vector2(cos(a), sin(a))

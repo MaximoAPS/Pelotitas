@@ -313,7 +313,7 @@ func _decide_fire(me: Player, seen: Vector2, threats: Array) -> Array:
 			continue
 		# Prefiere la que mejor encaja con la distancia (las de corto alcance cuando estás cerca).
 		var score: float = 1.0 - dist / maxf(ab.bot_range, 1.0) * 0.5 + _rng.randf() * 0.6
-		if icon in ["rockwall", "firewall"]:
+		if icon == "rockwall":
 			score -= 0.4
 		if icon == "mines" and absf(dist - MINES_BEST) > 230.0:
 			continue
@@ -365,7 +365,7 @@ func _defend(me: Player, pr: Projectile, t: float) -> Array:
 			return [i, from_dir]
 		if icon == "vortex" and t > 0.25:
 			return [i, from_dir]
-		if icon in ["rockwall", "firewall"] and t > 0.2:
+		if icon == "rockwall" and t > 0.2:
 			return [i, from_dir]
 		if icon in COUNTERS:
 			var m := float(ab.shot_masa)

@@ -59,7 +59,7 @@ EN = {
     "Remolino": "Whirlwind",
     "Sus tornados te persiguen y su soplo frena tus tiros.": "Their tornadoes chase you and their gust slows your shots.",
     "Volcán": "Volcano",
-    "Cierra el paso con llamas y minas. Chocarlo quema.": "Blocks the way with flames and mines. Ramming them burns.",
+    "Cierra el paso con minas y explosiones. Chocarlo quema.": "Blocks the way with mines and blasts. Ramming them burns.",
     "Tormenta": "Storm",
     "La campeona. No regala nada.": "The champion. Gives nothing away.",
     # Segundo torneo y campos
@@ -242,8 +242,6 @@ EN = {
     "Tiro recto que pega fuerte. Cada rango suma daño.": "Straight shot that hits hard. Each rank adds damage.",
     "Bola de Fuego": "Fireball",
     "Explota al tocar y quema en área.": "Explodes on contact and burns an area.",
-    "Muro de Fuego": "Fire Wall",
-    "Un muro de cinco llamas frente a vos que queman y frenan tiros.": "A wall of five flames in front of you that burn and block shots.",
     "Brasas": "Embers",
     "Abanico de cinco chispas de corto alcance.": "Short-range fan of five sparks.",
     "Ascuas": "Cinders",

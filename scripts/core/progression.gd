@@ -208,7 +208,8 @@ func _fill_defaults(data: Dictionary) -> void:
 		if lo is Array:
 			for i in lo.size():
 				if str(lo[i]) == old:
-					lo[i] = new_id
+					# Si ya la tenía en otro botón, ese botón queda libre.
+					lo[i] = "" if new_id in lo else new_id
 	if not data.has("losses"):
 		data["losses"] = 0
 	if not data.get("campaign") is Dictionary:

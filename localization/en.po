@@ -144,8 +144,8 @@ msgstr "Their tornadoes chase you and their gust slows your shots."
 msgid "Volcán"
 msgstr "Volcano"
 
-msgid "Cierra el paso con llamas y minas. Chocarlo quema."
-msgstr "Blocks the way with flames and mines. Ramming them burns."
+msgid "Cierra el paso con minas y explosiones. Chocarlo quema."
+msgstr "Blocks the way with mines and blasts. Ramming them burns."
 
 msgid "Tormenta"
 msgstr "Storm"
@@ -668,12 +668,6 @@ msgstr "Fireball"
 
 msgid "Explota al tocar y quema en área."
 msgstr "Explodes on contact and burns an area."
-
-msgid "Muro de Fuego"
-msgstr "Fire Wall"
-
-msgid "Un muro de cinco llamas frente a vos que queman y frenan tiros."
-msgstr "A wall of five flames in front of you that burn and block shots."
 
 msgid "Brasas"
 msgstr "Embers"

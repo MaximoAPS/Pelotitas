@@ -1,7 +1,7 @@
 extends UsableAbility
 class_name ElementalSpecial
 ## Activables de tier 2 (botones 2 y 3). El efecto sale de ui_icon:
-## Fuego: fireball (explota en área), firewall (5 llamas quietas pegadas), embers (abanico corto),
+## Fuego: fireball (explota en área), embers (abanico corto),
 ##   mines (Estallido: suelta 3 minas en zigzag hacia el rival que explotan con el tiempo).
 ## Agua: wave (atraviesa y empuja), whirl (2 gotas que te orbitan), bounce (Rebote: rebota en
 ##   paredes y obstáculos), puddle (Charco: el rival resbala y los golpes lo empujan más).
@@ -42,9 +42,6 @@ func execute(caster, aim_direction: Vector2) -> void:  # caster is Player type
 		"fireball":
 			_shoot(caster, dir, _d(GameRules.FIREBALL_HIT_DAMAGE, p), 2.0, base_speed * 0.75, Projectile.Kind.FIREBALL,
 				{"aoe_dmg": _d(GameRules.FIREBALL_AOE_DAMAGE, p)})
-		"firewall":
-			_line(caster, dir, 150.0, GameRules.WALL_PIECE_GAP, GameRules.WALL_PIECES, _d(9, p), 2.0, Projectile.Kind.FIREBALL,
-				{"stationary": true, "life": 3.5, "size": GameRules.WALL_PIECE_SIZE, "aoe": 45.0, "aoe_dmg": _d(5, p), "look": "flame"})
 		"embers":
 			for i in 5:
 				var a := (float(i) - 2.0) * 0.17

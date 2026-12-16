@@ -385,8 +385,8 @@ func _test_skill_tree_and_kit(failures: Array[String]) -> void:
 	for id in SkillCatalog.SKILLS:
 		usables += 1 if SkillCatalog.type_of(id) == "usable" else 0
 		passives += 1 if SkillCatalog.type_of(id) == "passive" else 0
-	if usables != 15 or passives != 12:
-		failures.append("expected 14 elemental usables (Charco and Estallido are the extra ones) + Embestida and 12 passives, got %d/%d" % [usables, passives])
+	if usables != 14 or passives != 12:
+		failures.append("expected 13 elemental usables (Charco is the extra one) + Embestida and 12 passives, got %d/%d" % [usables, passives])
 	var id := "kit_probe"
 	var prev_sel := Progression.selected_id
 	var data: Dictionary = Progression.create_pelotita(id)
@@ -438,6 +438,12 @@ func _test_skill_tree_and_kit(failures: Array[String]) -> void:
 	Progression._fill_defaults(renamed)
 	if int(renamed.ranks.get("corriente", 0)) != 3 or renamed.ranks.has("rafaga") or renamed.kit.loadout != ["disparo_viento_basico", "corriente", "remolino"]:
 		failures.append("renamed skills should migrate: %s" % [renamed])
+	# Muro de Fuego salió: pasa a Estallido; si ya tenía Estallido, ese botón queda libre.
+	var fire := {"dominant_element": 0, "ranks": {"disparo_fuego_basico": 2, "muro_de_fuego": 2, "estallido": 1},
+		"kit": {"loadout": ["disparo_fuego_basico", "estallido", "muro_de_fuego"], "passive": ""}}
+	Progression._fill_defaults(fire)
+	if int(fire.ranks.get("estallido", 0)) != 2 or fire.ranks.has("muro_de_fuego") or fire.kit.loadout != ["disparo_fuego_basico", "estallido", ""]:
+		failures.append("muro_de_fuego should migrate to estallido: %s" % [fire])
 	Progression.pelotitas_data.erase(id)
 	Progression.selected_id = prev_sel if Progression.pelotitas_data.has(prev_sel) else ""
 	Progression.ensure_roster()

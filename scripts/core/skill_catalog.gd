@@ -22,8 +22,6 @@ const SKILLS := {
 		"desc": "Tiro recto que pega fuerte. Cada rango suma daño."},
 	"bola_de_fuego": {"name": "Bola de Fuego", "element": 0, "type": "usable", "res": "res://resources/abilities/especial_fuego.tres", "icon": "fireball",
 		"desc": "Explota al tocar y quema en área.", "unlock": {"id": "disparo_fuego_basico", "rank": 2}},
-	"muro_de_fuego": {"name": "Muro de Fuego", "element": 0, "type": "usable", "res": "res://resources/abilities/fuego_muro.tres", "icon": "firewall",
-		"desc": "Un muro de cinco llamas frente a vos que queman y frenan tiros.", "unlock": {"id": "disparo_fuego_basico", "rank": 2}},
 	"brasas": {"name": "Brasas", "element": 0, "type": "usable", "res": "res://resources/abilities/fuego_brasas.tres", "icon": "embers",
 		"desc": "Abanico de cinco chispas de corto alcance.", "unlock": {"id": "disparo_fuego_basico", "rank": 2}},
 	"estallido": {"name": "Estallido", "element": 0, "type": "usable", "res": "res://resources/abilities/fuego_estallido.tres", "icon": "mines",
@@ -31,7 +29,7 @@ const SKILLS := {
 	"p_ascuas": {"name": "Ascuas", "element": 0, "type": "passive", "res": "res://resources/abilities/pasivas/p_ascuas.tres",
 		"desc": "+10% de ataque.", "unlock": {"id": "bola_de_fuego", "rank": 2}},
 	"p_piel_ardiente": {"name": "Piel Ardiente", "element": 0, "type": "passive", "res": "res://resources/abilities/pasivas/p_piel_ardiente.tres",
-		"desc": "Quien te choca se quema: 6 de daño.", "unlock": {"id": "muro_de_fuego", "rank": 2}},
+		"desc": "Quien te choca se quema: 6 de daño.", "unlock": {"id": "estallido", "rank": 2}},
 	"p_mecha_corta": {"name": "Mecha Corta", "element": 0, "type": "passive", "res": "res://resources/abilities/pasivas/p_mecha_corta.tres",
 		"desc": "Los botones 2 y 3 recargan 15% más rápido.", "unlock": {"id": "brasas", "rank": 2}},
 	# --- Agua ---
@@ -90,7 +88,7 @@ const SKILLS := {
 const STARTER_SPECIAL := ["bola_de_fuego", "ola", "temblor", "corriente"]
 
 ## Habilidades que cambiaron de nombre (16/12): las partidas guardadas pasan a la nueva.
-const RENAMED := {"burbuja": "rebote", "rafaga": "corriente", "vendaval": "remolino"}
+const RENAMED := {"burbuja": "rebote", "rafaga": "corriente", "vendaval": "remolino", "muro_de_fuego": "estallido"}
 
 
 static func has(id: String) -> bool:
