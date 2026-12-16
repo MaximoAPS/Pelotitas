@@ -31,6 +31,9 @@ var _counter_cd: float = 0.0
 var _dash_cd: float = 0.0
 var _charging_t: float = 0.0
 var _rng := RandomNumberGenerator.new()
+## Lo último que decidió (solo para grabar y revisar partidas; no cambia el juego).
+var last_action: String = ""
+var saw_hard: bool = false
 
 ## Velocidad de cada habilidad relativa al tiro del elemento (para apuntar adelantado).
 const SPEED_MULT := {"shot": 1.0, "fireball": 0.75, "embers": 1.1, "wave": 1.1, "bounce": 0.95,
@@ -105,6 +108,7 @@ func _style_mult() -> float:
 ## Devuelve {"move": Vector2, "fire": [[slot, dir], ...]}.
 func think(me: Player, delta: float) -> Dictionary:
 	var out := {"move": _move, "fire": []}
+	last_action = ""
 	_fire_cd -= delta
 	_counter_cd -= delta
 	_dash_cd -= delta
@@ -276,6 +280,7 @@ func _decide_fire(me: Player, seen: Vector2, threats: Array) -> Array:
 		if th0.hard:
 			hard_th = th0
 			break
+	saw_hard = not hard_th.is_empty()
 	if not hard_th.is_empty() and _counter_cd <= 0.0 and _rng.randf() < defend_chance():
 		var th: Dictionary = hard_th
 		var pr: Projectile = th.proj
@@ -283,10 +288,12 @@ func _decide_fire(me: Player, seen: Vector2, threats: Array) -> Array:
 			var shot := _defend(me, pr, float(th.time))
 			_counter_cd = lerpf(1.4, 0.45, skill)
 			if not shot.is_empty():
+				last_action = "defend"
 				return [shot]
 			# Sin con qué frenarlo: en niveles altos lo esquiva con la Embestida.
 			if dash != null and dash.can_use() and skill >= DASH_DODGE_FROM:
 				_dash_cd = 1.0
+				last_action = "dash_dodge"
 				return [[Loadout.DASH_SLOT, th.side]]
 	# 2) Embestida: si estás cerca de la pared y alineado, te carga para estrellarte.
 	if dash != null and dash.can_use() and _dash_cd <= 0.0 and dist < dash.bot_range + 40.0:
@@ -298,6 +305,7 @@ func _decide_fire(me: Player, seen: Vector2, threats: Array) -> Array:
 				_charging_t = 0.25
 				var dash_speed := me.speed_m_s * GameRules.PIXELS_PER_METER * GameRules.DASH_SPEED_MULT
 				var aim := _lead(p, seen, _seen_vel * lead_factor(), dash_speed)
+				last_action = "dash_charge"
 				return [[Loadout.DASH_SLOT, aim]]
 	# 3) Ataque.
 	if _fire_cd > 0.0:
@@ -329,6 +337,7 @@ func _decide_fire(me: Player, seen: Vector2, threats: Array) -> Array:
 	if best < 0:
 		return []
 	_fire_cd = lerpf(3.0, 0.75, skill) * _rng.randf_range(0.8, 1.25)
+	last_action = "attack:" + str(me.loadout.usable_abilities[best].ui_icon)
 	return [[best, _aim(me, me.loadout.usable_abilities[best], seen)]]
 
 
