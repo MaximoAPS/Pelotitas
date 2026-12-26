@@ -23,6 +23,7 @@ func _ready() -> void:
 	_test_affinity_and_create(failures)
 	_test_pelotita_data_shape(failures)
 	_test_loadout_slots(failures)
+	_test_press_buffer(failures)
 	_test_wave_geometry(failures)
 	_test_geometric_mean(failures)
 	_test_mode_registry_autoload(failures)
@@ -140,6 +141,101 @@ func _test_loadout_slots(failures: Array[String]) -> void:
 		failures.append("loadout usable array size %d" % loadout.usable_abilities.size())
 	if loadout.equip_usable(null, 4):
 		failures.append("loadout accepted invalid slot 4")
+
+
+## Habilidad de mentira: solo cuenta cuántas veces salió y hacia dónde.
+class CountingAbility extends UsableAbility:
+	var fired: int = 0
+	var last_aim: Vector2 = Vector2.ZERO
+
+	func execute(_caster, aim_direction: Vector2) -> void:
+		fired += 1
+		last_aim = aim_direction
+
+
+## Botón anticipado: el toque de último momento sale una vez; el temprano se pierde.
+func _test_press_buffer(failures: Array[String]) -> void:
+	var real_clock := Game.clock
+	var real_lock := Game.controls_locked
+	Game.controls_locked = false
+	Game.clock = 100.0
+	var p := Player.new()
+	var loadout = LoadoutScript.new()
+	var shot := CountingAbility.new()
+	shot.cooldown = 1.0
+	var dash := CountingAbility.new()
+	dash.cooldown = 3.0
+	loadout.equip_usable(shot, 0)
+	loadout.equip_usable(dash, LoadoutScript.DASH_SLOT)
+	p.set_loadout(loadout)
+
+	if not p.press_ability(0, Vector2.RIGHT) or shot.fired != 1:
+		failures.append("press buffer: a ready ability must fire at once")
+	# Demasiado temprano (faltan 0,5 s): se pierde, como antes.
+	Game.clock = 100.5
+	p.press_ability(0, Vector2.UP)
+	Game.clock = 101.01
+	p._fire_pending_press()
+	if shot.fired != 1:
+		failures.append("press buffer: an early press must be dropped")
+	# A tiempo (faltan 0,05 s): espera, y sale una sola vez con su dirección.
+	p.press_ability(0, Vector2.RIGHT)
+	Game.clock = 101.96
+	p.press_ability(0, Vector2.DOWN)
+	p.press_ability(0, Vector2.DOWN)
+	p._fire_pending_press()
+	if shot.fired != 2:
+		failures.append("press buffer: fired before the cooldown ended")
+	Game.clock = 102.02
+	p._fire_pending_press()
+	p._fire_pending_press()
+	if shot.fired != 3 or shot.last_aim != Vector2.DOWN:
+		failures.append("press buffer: expected one shot down, got %d %s" % [shot.fired, shot.last_aim])
+	Game.clock = 103.5
+	p._fire_pending_press()
+	if shot.fired != 3:
+		failures.append("press buffer: the kept press fired twice")
+	# Un toque nuevo que sale de una no deja el guardado para después.
+	p.press_ability(0, Vector2.RIGHT)
+	Game.clock = 104.45
+	p.press_ability(0, Vector2.UP)
+	Game.clock = 104.51
+	p.press_ability(0, Vector2.LEFT)
+	Game.clock = 105.6
+	p._fire_pending_press()
+	if shot.fired != 5 or shot.last_aim != Vector2.LEFT:
+		failures.append("press buffer: a direct press must replace the kept one")
+	# Pausa y bloqueo (fin de duelo, sin vida) lo olvidan.
+	p.press_ability(0, Vector2.RIGHT)
+	Game.clock = 106.55
+	p.press_ability(0, Vector2.RIGHT)
+	p.notification(Node.NOTIFICATION_PAUSED)
+	Game.clock = 106.7
+	p._fire_pending_press()
+	if shot.fired != 6:
+		failures.append("press buffer: a pause must drop the kept press")
+	p.press_ability(0, Vector2.RIGHT)
+	Game.clock = 107.65
+	p.press_ability(0, Vector2.RIGHT)
+	Game.controls_locked = true
+	p._handle_input(0.0)
+	Game.controls_locked = false
+	Game.clock = 107.8
+	p._fire_pending_press()
+	if shot.fired != 7:
+		failures.append("press buffer: locked controls must drop the kept press")
+	# La IA usa el loadout directo: para ella un toque temprano se sigue perdiendo.
+	loadout.use_ability(LoadoutScript.DASH_SLOT, Vector2.RIGHT)
+	Game.clock = 110.75
+	loadout.use_ability(LoadoutScript.DASH_SLOT, Vector2.RIGHT)
+	Game.clock = 111.0
+	p._fire_pending_press()
+	if dash.fired != 1:
+		failures.append("press buffer: use_ability() must not keep presses")
+	Game.clock = real_clock
+	Game.controls_locked = real_lock
+	loadout.free()
+	p.free()
 
 
 func _test_geometric_mean(failures: Array[String]) -> void:

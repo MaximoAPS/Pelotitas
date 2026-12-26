@@ -57,6 +57,13 @@ var _mood_t: float = 0.0
 var mods: Dictionary = {}
 var _regen_acc: float = 0.0
 
+## Botón anticipado: un toque hecho hasta PRESS_BUFFER segundos antes de que termine
+## la recarga no se pierde; sale solo, una vez, en cuanto la habilidad está lista.
+## Es solo para el jugador local: la IA llama a loadout.use_ability() como siempre.
+const PRESS_BUFFER: float = 0.1
+var _pending_slot: int = -1
+var _pending_aim: Vector2 = Vector2.ZERO
+
 ## Red: el dueño manda posición y velocidad 20 veces por segundo (ver
 ## player_prefab.tscn). El otro jugador no salta de un envío al siguiente:
 ## predice con la velocidad y se acerca suave a esa posición.
@@ -258,6 +265,7 @@ func _tick_regen(delta: float) -> void:
 
 func _handle_input(delta: float) -> void:
 	if _controls_blocked():
+		_clear_pending_press()
 		_apply_drive(Vector2.ZERO, delta)
 		return
 	# Movimiento: prioritizar touch input, fallback a teclado para testing en desktop
@@ -273,20 +281,21 @@ func _handle_input(delta: float) -> void:
 			input_dir = mouse_dir
 	
 	_apply_drive(input_dir, delta)
+	_fire_pending_press()
 	# Habilidades: manejadas por señales de TouchInput o teclas de debug
 	# RMB or keys 1-2-3 fire toward mouse
 	var fire_dir = (get_global_mouse_position() - global_position).normalized()
 	var rmb := Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
 	if loadout:
 		if Input.is_action_just_pressed("ability_1") or (rmb and not _rmb_held):
-			loadout.use_ability(0, fire_dir)
+			press_ability(0, fire_dir)
 		if Input.is_action_just_pressed("ability_2"):
-			loadout.use_ability(1, fire_dir)
+			press_ability(1, fire_dir)
 		if Input.is_action_just_pressed("ability_3"):
-			loadout.use_ability(2, fire_dir)
+			press_ability(2, fire_dir)
 		if Input.is_action_just_pressed("ability_dash"):
 			var dash_dir: Vector2 = input_dir if input_dir.length_squared() > 0.01 else fire_dir
-			loadout.use_ability(Loadout.DASH_SLOT, dash_dir.normalized())
+			press_ability(Loadout.DASH_SLOT, dash_dir.normalized())
 	_rmb_held = rmb
 
 
@@ -424,6 +433,7 @@ func find_arena() -> Node:
 
 func set_loadout(new_loadout) -> void:  # Loadout type
 	loadout = new_loadout
+	_clear_pending_press()
 	if loadout:
 		loadout.owner_player = self
 
@@ -435,10 +445,57 @@ func _on_ability_fired(slot: int, aim_direction: Vector2) -> void:
 		return
 	if _controls_blocked():
 		return
-	if aim_direction.length_squared() < 0.01:
-		aim_direction = auto_aim()
-	if loadout:
-		loadout.use_ability(slot, aim_direction)
+	press_ability(slot, aim_direction)
+
+
+## Toque del jugador local. Si a la recarga le queda PRESS_BUFFER o menos, lo guarda.
+## Una dirección nula (toque sin arrastrar) apunta al rival recién cuando el tiro sale.
+func press_ability(slot: int, aim_direction: Vector2) -> bool:
+	if loadout == null or slot < 0 or slot >= Loadout.MAX_USABLE_ABILITIES:
+		return false
+	var ability = loadout.usable_abilities[slot]
+	if ability == null:
+		return false
+	if not ability.can_use():
+		# Queda un solo toque guardado: el último.
+		if ability.get_cooldown_remaining() <= PRESS_BUFFER:
+			_pending_slot = slot
+			_pending_aim = aim_direction
+		return false
+	if _pending_slot == slot:
+		_clear_pending_press()
+	return loadout.use_ability(slot, _resolve_aim(aim_direction))
+
+
+## Dispara el toque guardado en cuanto termina la recarga, y lo olvida.
+func _fire_pending_press() -> void:
+	if _pending_slot < 0:
+		return
+	var ability = loadout.usable_abilities[_pending_slot] if loadout else null
+	if ability == null:
+		_clear_pending_press()
+		return
+	if not ability.can_use():
+		return
+	var slot := _pending_slot
+	var aim := _pending_aim
+	_clear_pending_press()
+	loadout.use_ability(slot, _resolve_aim(aim))
+
+
+func _clear_pending_press() -> void:
+	_pending_slot = -1
+	_pending_aim = Vector2.ZERO
+
+
+func _resolve_aim(aim_direction: Vector2) -> Vector2:
+	return auto_aim() if aim_direction.length_squared() < 0.01 else aim_direction
+
+
+## La pausa olvida el toque guardado: al volver no sale un tiro solo.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PAUSED:
+		_clear_pending_press()
 
 
 ## Toque corto sin arrastrar: apunta al rival más cercano.
