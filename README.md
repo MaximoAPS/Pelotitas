@@ -105,6 +105,7 @@ pelotitas/
 
 **Habilidades** (derecha inferior):
 - **Tocar** un botón (1, 2 o 3): dispara al rival automáticamente
+- **Botón anticipado**: si tocás hasta una décima de segundo antes de que termine la recarga, el tiro sale solo apenas está listo
 - **Mantener y arrastrar**: apunta a mano; al soltar, dispara
 - Cooldowns entre usos
 
