@@ -43,7 +43,8 @@ func load_prefs() -> void:
 func effective_language() -> String:
 	if language == "es" or language == "en":
 		return language
-	return "en" if OS.get_locale_language() == "en" else "es"
+	# Versión para portales: español si el dispositivo está en español; si no, inglés.
+	return "es" if OS.get_locale_language() == "es" else "en"
 
 
 func set_language(lang: String) -> void:

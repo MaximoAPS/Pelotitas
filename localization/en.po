@@ -848,3 +848,57 @@ msgstr "Health Duel"
 
 msgid "Combate 1 contra 1. Gana el primero en reducir la vida del rival a 0."
 msgstr "1 vs 1 fight. First to bring the rival's health to 0 wins."
+
+msgid "Disparo"
+msgstr "Shot"
+
+msgid "Activable"
+msgstr "Active"
+
+msgid "Nivel %d de %d"
+msgstr "Level %d of %d"
+
+msgid "Aprendida"
+msgstr "Learned"
+
+msgid "Botón %d"
+msgstr "Button %d"
+
+msgid "Botón %d ✓"
+msgstr "Button %d ✓"
+
+msgid "Tus botones en la pelea"
+msgstr "Your buttons in battle"
+
+msgid "Seguir peleando"
+msgstr "Keep fighting"
+
+msgid "¡Podés aprenderla!"
+msgstr "Ready to learn!"
+
+msgid "Bloqueada"
+msgstr "Locked"
+
+msgid "¡Podés subirla!"
+msgstr "Ready to upgrade!"
+
+msgid "Tenés %d punto para gastar: tocá una habilidad con borde dorado."
+msgstr "You have %d point to spend: tap a skill with a gold ring."
+
+msgid "Tenés %d puntos para gastar: tocá una habilidad con borde dorado."
+msgstr "You have %d points to spend: tap a skill with a gold ring."
+
+msgid "Sin puntos por ahora. Ganás 1 cada vez que subís de nivel."
+msgstr "No points right now. You get 1 each time you level up."
+
+msgid "Vacío"
+msgstr "Empty"
+
+msgid "Ponerla en:"
+msgstr "Put it on:"
+
+msgid "Usar como pasiva"
+msgstr "Use as passive"
+
+msgid "Mejorar habilidades (%d)"
+msgstr "Upgrade skills (%d)"

@@ -4,6 +4,8 @@ class_name CollectionScreen
 ## y pestaña Habilidades (árbol por elemento, subir rangos y armar los 3 botones + pasiva).
 
 static var start_tab: int = 0
+## Si viene de una pelea, el rival al que vuelve "Seguir peleando" (-1: no hay).
+static var return_to_fight: int = -1
 
 var _tab: int = 0
 var _body: VBoxContainer
@@ -15,6 +17,9 @@ var _badges: Dictionary = {}
 var _detail: VBoxContainer
 var _slots_box: HBoxContainer
 var _points_box: HBoxContainer
+var _el_tabs: HBoxContainer
+var _states: Dictionary = {}
+var _view_el: int = -1
 
 
 func _ready() -> void:
@@ -50,6 +55,7 @@ func _show_tab(tab: int) -> void:
 
 
 func _go_menu() -> void:
+	return_to_fight = -1
 	Ui.go("res://scenes/menus/main_menu.tscn")
 
 
@@ -249,103 +255,142 @@ func _delete_dialog(pid: String) -> void:
 func _build_tree() -> Control:
 	var data := Progression.selected_pelotita()
 	_badges.clear()
+	_states.clear()
+	if _view_el < 0:
+		_view_el = _default_view_element(data)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 26)
 
 	var left := VBoxContainer.new()
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	left.add_theme_constant_override("separation", 10)
+	left.add_theme_constant_override("separation", 14)
 	row.add_child(left)
+	# Aviso de puntos: qué tenés para gastar y qué hacer.
 	_points_box = HBoxContainer.new()
-	_points_box.add_theme_constant_override("separation", 22)
+	_points_box.add_theme_constant_override("separation", 16)
 	left.add_child(_points_box)
-	var cols := HBoxContainer.new()
-	cols.add_theme_constant_override("separation", 14)
-	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	left.add_child(cols)
-	for el in 4:
-		cols.add_child(_element_column(el))
-	var neutral := HBoxContainer.new()
-	neutral.add_theme_constant_override("separation", 16)
-	left.add_child(neutral)
-	neutral.add_child(_badge(SkillCatalog.DASH_ID, 96.0))
-	var nl := Ui.label("Embestida (neutral): tiene su propio botón y se sube con puntos de tu elemento.", 24, Ui.TEXT_DIM)
-	nl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	neutral.add_child(nl)
+	# Un elemento a la vista, con pestañas que muestran cuántos puntos hay en cada uno.
+	_el_tabs = HBoxContainer.new()
+	_el_tabs.add_theme_constant_override("separation", 12)
+	left.add_child(_el_tabs)
+	var tree_panel := PanelContainer.new()
+	tree_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	tree_panel.self_modulate = Color(GameRules.element_palette(_view_el)[0].darkened(0.2), 0.55)
+	left.add_child(tree_panel)
+	tree_panel.add_child(_element_tree(_view_el))
 
 	var right := PanelContainer.new()
 	right.theme_type_variation = "CardPanel"
-	right.custom_minimum_size = Vector2(440, 0)
+	right.custom_minimum_size = Vector2(560, 0)
 	row.add_child(right)
 	var rbox := VBoxContainer.new()
 	rbox.add_theme_constant_override("separation", 12)
 	right.add_child(rbox)
-	rbox.add_child(Ui.label("Tus botones", 34, Ui.TEXT, true))
+	rbox.add_child(Ui.label("Tus botones en la pelea", 34, Ui.TEXT, true))
 	_slots_box = HBoxContainer.new()
-	_slots_box.add_theme_constant_override("separation", 10)
+	_slots_box.add_theme_constant_override("separation", 8)
 	rbox.add_child(_slots_box)
-	var sep := HSeparator.new()
-	rbox.add_child(sep)
+	rbox.add_child(HSeparator.new())
 	_detail = VBoxContainer.new()
 	_detail.add_theme_constant_override("separation", 10)
 	_detail.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	rbox.add_child(_detail)
+	if return_to_fight >= 0:
+		rbox.add_child(Ui.button("Seguir peleando", _continue_fight, "PrimaryButton", 96, 36))
 	if _sel_skill.is_empty() or not SkillCatalog.has(_sel_skill):
 		_sel_skill = str(Progression.kit_of(data).loadout[0])
 	_refresh_tree()
 	return row
 
 
-func _element_column(el: int) -> Control:
-	var pal := GameRules.element_palette(el)
-	var col := PanelContainer.new()
-	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.self_modulate = Color(pal[0].darkened(0.2), 0.55)
+## Elemento que se muestra al abrir: el primero con puntos para gastar, si no el de tu pelotita.
+func _default_view_element(data: Dictionary) -> int:
+	var pts: Dictionary = data.get("skill_points", {})
+	var dom := int(data.get("dominant_element", 0))
+	if int(pts.get(dom, 0)) > 0:
+		return dom
+	for el in 4:
+		if int(pts.get(el, 0)) > 0:
+			return el
+	return dom
+
+
+func _show_element(el: int) -> void:
+	_view_el = el
+	_show_tab(1)
+
+
+## Árbol de un elemento: disparo, activables y pasivas, cada una con su nombre y su estado.
+func _element_tree(el: int) -> Control:
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 26)
+	v.add_theme_constant_override("separation", 8)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	col.add_child(v)
-	var t := Ui.label(GameRules.element_label(el), 32, pal[1], true)
-	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(t)
-	var shot := SkillCatalog.shot_id(el)
-	var shot_box := CenterContainer.new()
-	shot_box.add_child(_badge(shot, 96.0))
-	v.add_child(shot_box)
+	var top := HBoxContainer.new()
+	top.alignment = BoxContainer.ALIGNMENT_CENTER
+	top.add_theme_constant_override("separation", 40)
+	v.add_child(top)
+	top.add_child(_skill_item(SkillCatalog.shot_id(el), 120.0))
+	top.add_child(_skill_item(SkillCatalog.DASH_ID, 120.0))
 	var usables := HBoxContainer.new()
 	usables.alignment = BoxContainer.ALIGNMENT_CENTER
-	usables.add_theme_constant_override("separation", 6)
+	usables.add_theme_constant_override("separation", 14)
 	v.add_child(usables)
 	var passives := HBoxContainer.new()
 	passives.alignment = BoxContainer.ALIGNMENT_CENTER
-	passives.add_theme_constant_override("separation", 6)
+	passives.add_theme_constant_override("separation", 14)
 	v.add_child(passives)
 	for id in SkillCatalog.tree(el):
 		if SkillCatalog.type_of(id) != "usable":
 			continue
-		usables.add_child(_badge(id, 84.0))
+		usables.add_child(_skill_item(id, 108.0))
 		var pid := SkillCatalog.passive_for(id)
 		if not pid.is_empty():
-			passives.add_child(_badge(pid, 70.0, 84.0))
-	return col
+			passives.add_child(_skill_item(pid, 90.0))
+	return v
 
 
-func _badge(id: String, d: float, slot_w: float = 0.0) -> Control:
+## Círculo + nombre + estado en palabras (se completa en _refresh_tree).
+func _skill_item(id: String, d: float) -> Control:
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 0)
+	box.custom_minimum_size = Vector2(280, 0)
 	var b := SkillBadge.new().setup(id, d).make_clickable()
 	b.tapped.connect(_on_skill_tapped)
+	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	box.add_child(b)
 	_badges[id] = b
-	if slot_w > d:
-		var c := CenterContainer.new()
-		c.custom_minimum_size = Vector2(slot_w, d)
-		c.add_child(b)
-		return c
-	return b
+	var n := Ui.label(SkillCatalog.display_name(id), 28, Ui.TEXT)
+	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	n.custom_minimum_size = Vector2(280, 0)
+	box.add_child(n)
+	var s := Ui.label("", 24, Ui.TEXT_DIM)
+	s.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	s.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	s.custom_minimum_size = Vector2(280, 0)
+	box.add_child(s)
+	_states[id] = s
+	return box
 
 
 func _skill_state(data: Dictionary, id: String) -> String:
-	if Progression.skill_rank(data, id) > 0:
-		return "owned"
-	return "available" if Progression.upgrade_block_reason(data, id).is_empty() else "locked"
+	if Progression.upgrade_block_reason(data, id).is_empty():
+		return "available"
+	return "owned" if Progression.skill_rank(data, id) > 0 else "locked"
+
+
+## Estado corto debajo de cada habilidad.
+func _state_text(data: Dictionary, id: String) -> Array:
+	var rank := Progression.skill_rank(data, id)
+	var max_rank := Progression.skill_max_rank(id)
+	var can := Progression.upgrade_block_reason(data, id).is_empty()
+	if rank == 0:
+		return [tr("¡Podés aprenderla!"), Ui.PRIMARY] if can else [Progression.upgrade_block_reason(data, id), Ui.TEXT_DIM]
+	if can:
+		return [tr("¡Podés subirla!"), Ui.PRIMARY]
+	if max_rank > 1:
+		return [tr("Nivel %d de %d") % [rank, max_rank], Ui.GOOD]
+	return [tr("Aprendida"), Ui.GOOD]
 
 
 func _refresh_tree() -> void:
@@ -361,19 +406,35 @@ func _refresh_tree() -> void:
 	for id in _badges:
 		var b: SkillBadge = _badges[id]
 		b.refresh(Progression.skill_rank(data, id), _skill_state(data, id), id == _sel_skill, tags.get(id, ""))
-	# Puntos por elemento.
+		if _states.has(id):
+			var st: Array = _state_text(data, id)
+			_states[id].text = st[0]
+			_states[id].add_theme_color_override("font_color", st[1])
+	# Aviso de puntos.
 	for c in _points_box.get_children():
 		c.queue_free()
-	_points_box.add_child(Ui.label("Puntos:", 30, Ui.TEXT_DIM))
+	var total := Progression.points_total(data)
+	var msg := tr("Tenés %d punto para gastar: tocá una habilidad con borde dorado.") % total if total == 1 \
+		else (tr("Tenés %d puntos para gastar: tocá una habilidad con borde dorado.") % total if total > 1 \
+		else tr("Sin puntos por ahora. Ganás 1 cada vez que subís de nivel."))
+	var ml := Ui.label(msg, 32, Ui.PRIMARY if total > 0 else Ui.TEXT_DIM, total > 0)
+	_points_box.add_child(ml)
+	# Pestañas por elemento, con los puntos de cada uno.
+	for c in _el_tabs.get_children():
+		c.queue_free()
 	var pts: Dictionary = data.get("skill_points", {})
 	for el in 4:
 		var n := int(pts.get(el, 0))
-		var chip := Ui.label("%s %d" % [GameRules.element_label(el), n], 30, GameRules.element_palette(el)[1] if n > 0 else Color(Ui.TEXT_DIM, 0.6))
-		_points_box.add_child(chip)
-	# Botones equipados.
+		var text := GameRules.element_label(el) + ("  ●%d" % n if n > 0 else "")
+		var b := Ui.button(text, _show_element.bind(el), "ChipButton", 64, 28)
+		b.toggle_mode = true
+		b.set_pressed_no_signal(el == _view_el)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.add_theme_color_override("font_color", GameRules.element_palette(el)[1])
+		_el_tabs.add_child(b)
+	# Botones equipados, en el orden de la pantalla de pelea; tocarlos muestra esa habilidad.
 	for c in _slots_box.get_children():
 		c.queue_free()
-	# En pantalla: Botón 1, Botón 2, Embestida (botón propio), Botón 3 y Pasiva.
 	var slot_ids := [kit.loadout[0], kit.loadout[1], SkillCatalog.DASH_ID, kit.loadout[2], kit.passive]
 	for i in 5:
 		var v := VBoxContainer.new()
@@ -382,14 +443,16 @@ func _refresh_tree() -> void:
 		_slots_box.add_child(v)
 		var id := str(slot_ids[i])
 		if id.is_empty():
-			var empty := Ui.label("—", 60, Ui.TEXT_DIM)
+			var empty := Ui.label(tr("Vacío"), 24, Ui.TEXT_DIM)
 			empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			empty.custom_minimum_size = Vector2(0, 100)
+			empty.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			empty.custom_minimum_size = Vector2(0, 96)
 			v.add_child(empty)
 		else:
 			var b := SkillBadge.new().setup(id, 92.0, Progression.skill_rank(data, id)).make_clickable()
 			b.tapped.connect(_on_skill_tapped)
 			b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			b.refresh(Progression.skill_rank(data, id), "owned", id == _sel_skill)
 			v.add_child(b)
 		var l := Ui.label(["Botón 1", "Botón 2", "Embestida", "Botón 3", "Pasiva"][i], 22, Ui.TEXT_DIM)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -415,46 +478,60 @@ func _fill_detail(data: Dictionary, kit: Dictionary) -> void:
 	_detail.add_child(Ui.label(SkillCatalog.display_name(id), 42, Ui.TEXT, true))
 	var kind: String = {"shot": "Disparo", "usable": "Activable", "passive": "Pasiva"}.get(t, "")
 	var rank_txt := "" if rank == 0 else (tr(" · Nivel %d de %d") % [rank, max_rank] if max_rank > 1 else tr(" · Aprendida"))
-	_detail.add_child(Ui.label(tr(kind) + rank_txt, 26, color))
+	_detail.add_child(Ui.label(tr(kind) + rank_txt, 28, color))
 	var desc := Ui.label(str(info.get("desc", "")), 28, Ui.TEXT)
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_detail.add_child(desc)
 	if t == "usable" and max_rank > 1:
-		var hint := Ui.label("Cada nivel: +20% de fuerza y 10% menos de recarga.", 22, Ui.TEXT_DIM)
+		var hint := Ui.label("Cada nivel: +20% de fuerza y 10% menos de recarga.", 24, Ui.TEXT_DIM)
 		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_detail.add_child(hint)
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_detail.add_child(spacer)
-	# Subir de nivel / aprender.
+	# 1) Aprender o subir.
 	if rank < max_rank:
 		var reason := Progression.upgrade_block_reason(data, id)
 		var cost_el := Progression.skill_cost_element(data, id)
 		var label := (tr("Aprender") if rank == 0 else tr("Subir a nivel %d") % (rank + 1)) + tr(" · 1 punto de %s") % GameRules.element_label(cost_el)
 		if reason.is_empty():
-			_detail.add_child(Ui.button(label, _upgrade.bind(id), "PrimaryButton", 92, 30))
+			_detail.add_child(Ui.button(label, _upgrade.bind(id), "PrimaryButton", 96, 32))
 		else:
-			var r := Ui.label(reason, 26, Ui.TEXT_DIM)
+			var r := Ui.label(reason, 28, Ui.TEXT_DIM)
 			r.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			_detail.add_child(r)
-	# Equipar.
-	if rank > 0:
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 12)
-		_detail.add_child(row)
-		if id == SkillCatalog.DASH_ID:
-			var own := Ui.label("Tiene su propio botón, entre el 2 y el 3.", 24, Ui.TEXT_DIM)
-			own.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			own.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			row.add_child(own)
-			return
-		match t:
-			"shot", "usable":
-				for slot in 3:
-					if kit.loadout[slot] != id:
-						row.add_child(_equip_btn(tr("Botón %d") % (slot + 1), id, slot))
-			"passive":
-				row.add_child(_equip_btn("Quitar pasiva" if kit.passive == id else "Equipar pasiva", id, 3))
+	# 2) Ponerla en un botón.
+	if rank <= 0:
+		return
+	if id == SkillCatalog.DASH_ID:
+		var own := Ui.label("Tiene su propio botón, entre el 2 y el 3.", 26, Ui.TEXT_DIM)
+		own.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_detail.add_child(own)
+		return
+	match t:
+		"shot", "usable":
+			_detail.add_child(Ui.label("Ponerla en:", 28, Ui.TEXT_DIM))
+			var row := HBoxContainer.new()
+			row.add_theme_constant_override("separation", 10)
+			_detail.add_child(row)
+			for slot in 3:
+				var here: bool = str(kit.loadout[slot]) == id
+				var b := _equip_btn((tr("Botón %d ✓") if here else tr("Botón %d")) % (slot + 1), id, slot)
+				b.disabled = here
+				row.add_child(b)
+		"passive":
+			_detail.add_child(_equip_btn("Quitar pasiva" if kit.passive == id else "Usar como pasiva", id, 3))
+
+
+func _continue_fight() -> void:
+	var index := return_to_fight
+	return_to_fight = -1
+	Game.match_config = Campaign.match_config(index, Progression.selected_pelotita())
+	var mode = ModeRegistry.create_mode("duelo_por_vida")
+	if mode == null:
+		mode = DueloPorVida.new()
+	Game.start_duel(mode)
+	Ui.go("res://scenes/duel/arena_duelo.tscn")
 
 
 func _equip_btn(text: String, id: String, slot: int) -> Button:

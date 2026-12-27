@@ -10,7 +10,12 @@ func _ready() -> void:
 	add_child(rs)
 	var lv := int(Progression.selected_pelotita().get("level", 1))
 	var need := Progression.xp_required_for_level(lv + 1)
-	rs.show_results(0, 0, {
+	var xp := {
 		"xp_gained": 40, "level_ups": [lv + 1], "capped": false,
 		"before_level": lv, "before_xp": maxi(0, need - 15), "points": {0: 1},
-	})
+	}
+	# campaign:N → como si fuera la pelea N del torneo (muestra Siguiente o Reintentar).
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("campaign:"):
+			xp["campaign_index"] = int(a.substr(9))
+	rs.show_results(1 if "lose" in OS.get_cmdline_user_args() else 0, 0, xp)

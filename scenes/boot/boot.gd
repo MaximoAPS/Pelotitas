@@ -1,5 +1,5 @@
 extends Control
-## Escena de inicio: splash corto con una pelotita que rebota y pasa al menú.
+## Escena de inicio: splash corto y directo a la próxima pelea del torneo.
 
 
 func _ready() -> void:
@@ -21,6 +21,14 @@ func _ready() -> void:
 	logo.outline = 18
 	box.add_child(logo)
 	Ui.pop_in(box)
-	await get_tree().create_timer(1.3).timeout
-	Game.change_state(Game.GameState.MAIN_MENU)
-	Ui.go("res://scenes/menus/main_menu.tscn")
+	await get_tree().create_timer(0.8).timeout
+	# Versión para portales: se entra directo a pelear contra el próximo rival del torneo.
+	# El menú queda a mano desde la pausa y desde la pantalla de resultados.
+	Progression.ensure_roster()
+	var data := Progression.selected_pelotita()
+	Game.match_config = Campaign.match_config(Campaign.next_index(data), data)
+	var mode = ModeRegistry.create_mode("duelo_por_vida")
+	if mode == null:
+		mode = DueloPorVida.new()
+	Game.start_duel(mode)
+	Ui.go("res://scenes/duel/arena_duelo.tscn")

@@ -102,6 +102,12 @@ func show_results(winner_id: int, local_player_id: int = 1, xp: Dictionary = {})
 			var go_btn := Ui.button(label, _on_campaign_pressed.bind(next), "PrimaryButton", 104, 40)
 			go_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			buttons.add_child(go_btn)
+		# Si hay puntos para gastar, el camino a gastarlos está acá mismo y vuelve a la pelea.
+		var pts := Progression.points_total(Progression.selected_pelotita())
+		if pts > 0 and next < Campaign.count():
+			var sk := Ui.button(tr("Mejorar habilidades (%d)") % pts, _on_skills_pressed.bind(next), "", 104, 40)
+			sk.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			buttons.add_child(sk)
 		var ladder := Ui.button("Torneo", _on_ladder_pressed, "", 104, 40)
 		ladder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		buttons.add_child(ladder)
@@ -200,6 +206,13 @@ func _on_restart_pressed() -> void:
 func _on_campaign_pressed(index: int) -> void:
 	Game.match_config = Campaign.match_config(index, Progression.selected_pelotita())
 	_on_restart_pressed()
+
+
+func _on_skills_pressed(next: int) -> void:
+	Game.change_state(Game.GameState.MAIN_MENU)
+	CollectionScreen.start_tab = 1
+	CollectionScreen.return_to_fight = next
+	Ui.go("res://scenes/menus/collection_screen.tscn")
 
 
 func _on_ladder_pressed() -> void:
