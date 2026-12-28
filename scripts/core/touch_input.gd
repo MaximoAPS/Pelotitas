@@ -82,7 +82,9 @@ func _update_move_direction() -> void:
 	if distance < JOYSTICK_DEADZONE * JOYSTICK_MAX_RADIUS:
 		move_direction = Vector2.ZERO
 	else:
-		move_direction = offset.normalized()
+		# Cuanto más inclinás, más rápido (0 en la zona muerta, 1 en el borde).
+		var dz := JOYSTICK_DEADZONE * JOYSTICK_MAX_RADIUS
+		move_direction = offset.normalized() * clampf((distance - dz) / (JOYSTICK_MAX_RADIUS - dz), 0.0, 1.0)
 	
 	move_direction_changed.emit(move_direction)
 

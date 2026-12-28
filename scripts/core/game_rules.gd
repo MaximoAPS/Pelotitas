@@ -6,7 +6,19 @@ const PIXELS_PER_METER: float = 200.0
 const PLAYER_COLLISION_RADIUS: float = 28.0
 const PROJECTILE_SPAWN_OFFSET: float = 42.0
 ## Seconds from 0 to vmax with stick/WASD held (accel = vmax / this). Was 1.5; 0.6 since 15/12 to steer better.
-const ACCEL_TIME_TO_MAX: float = 0.6
+## Prueba para portales: 0,2 s (3 veces la aceleración de 0,6 s). La vista previa acepta ?acel=1, 3 o 5 para comparar.
+static var ACCEL_TIME_TO_MAX: float = 0.15
+## Control directo (prueba para portales): la pelotita va hacia la velocidad que marca la palanca
+## (dirección y cuánto inclinás), frena sola al soltar y gira sin arrastre. Los empujones recibidos
+## (choques, golpes) siguen con la física de antes durante PUSH_KEEP_TIME, para que no se anulen.
+static var DIRECT_CONTROL: bool = true
+## Segundos para frenar de la velocidad máxima a 0 al soltar la palanca.
+const BRAKE_TIME: float = 0.1
+## Un cambio de velocidad mayor a esta fracción de vmax que no vino de la palanca cuenta como empujón.
+const PUSH_DETECT_FRAC: float = 0.25
+const PUSH_KEEP_TIME: float = 0.35
+## Durante un empujón la palanca acelera como el control viejo (0,6 s hasta vmax).
+const PUSH_PAD_TIME: float = 0.6
 ## Seconds to lose one vmax of extra speed after collision/ability (not stick).
 const OVERSPEED_SLOWDOWN_TIME: float = 1.5
 
@@ -36,9 +48,12 @@ const HP_PER_LEVEL: int = 10
 const ELASTIC_RESTITUTION: float = 1.0
 const ELASTIC_MIN_IMPULSE: float = 50.0
 
-const LEVEL_CAP_TIER_1: int = 10
+## Prueba para portales: sin tope de nivel (era 10).
+const LEVEL_CAP_TIER_1: int = 9999
 ## Perder también suma un poco (curva del 15/12, ver docs/PROGRESION.md).
 const XP_LOSS: int = 10
+## Prueba para portales: derrotas y victorias repetidas dan el doble de XP (la primera victoria no).
+const REPEAT_XP_MULT: int = 2
 const BASE_WIN_XP: int = 25
 const WIN_XP_PER_LEVEL_DIFF: int = 5
 const WIN_XP_MAX: int = 65

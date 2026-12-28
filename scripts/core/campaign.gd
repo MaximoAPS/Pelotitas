@@ -148,7 +148,8 @@ static func rival_stats(index: int, player_level: int = 1, complete: bool = fals
 		"ataque": int(round(per * t[0])),
 		"defensa": int(round(per * t[1])),
 		"velocidad": per * t[2],
-		"masa": GameRules.DEFAULT_MASA + (0.15 if r.element == 2 else 0.0),
+		# Si suben con vos (copa completa), también ganan la masa que vos ganás por nivel.
+		"masa": GameRules.DEFAULT_MASA + (0.15 if r.element == 2 else 0.0) + (GameRules.LEVELUP_MASA * float(level - int(r.level)) if complete else 0.0),
 		"bonus_hp": GameRules.HP_PER_LEVEL * level,
 		"level": level,
 	}
@@ -163,6 +164,35 @@ static func rival_kit(index: int) -> Dictionary:
 	return {"loadout": r.kit.duplicate(), "ranks": ranks, "passive": r.passive, "dash_rank": int(r.rank)}
 
 
+## Derrotas seguidas contra un rival a partir de las cuales la IA afloja (prueba para portales).
+const EASE_FROM_LOSSES := 3
+const EASE_PER_LOSS := 0.06
+const EASE_FLOOR := 0.7
+
+
+static func loss_streak(data: Dictionary, index: int) -> int:
+	var c = data.get("campaign", {})
+	if not c is Dictionary or not c.get("streak") is Dictionary:
+		return 0
+	return int(c.streak.get(str(index), 0))
+
+
+## Multiplica la habilidad del rival (reacción, puntería, decisiones). Vida y daño no cambian.
+static func ease_factor(data: Dictionary, index: int) -> float:
+	var n := loss_streak(data, index)
+	if n < EASE_FROM_LOSSES:
+		return 1.0
+	return maxf(EASE_FLOOR, 1.0 - EASE_PER_LOSS * float(n - EASE_FROM_LOSSES + 1))
+
+
+static func record_loss(data: Dictionary, index: int) -> void:
+	if not data.get("campaign") is Dictionary:
+		data["campaign"] = {"beaten": 0}
+	if not data.campaign.get("streak") is Dictionary:
+		data.campaign["streak"] = {}
+	data.campaign.streak[str(index)] = loss_streak(data, index) + 1
+
+
 ## Llena Game.match_config para pelear contra el rival `index`.
 static func match_config(index: int, data: Dictionary) -> Dictionary:
 	var r := rival(index)
@@ -170,7 +200,7 @@ static func match_config(index: int, data: Dictionary) -> Dictionary:
 	return {
 		"bot_name": TranslationServer.translate(r.name),
 		"bot_element": int(r.element),
-		"bot_skill": float(r.skill),
+		"bot_skill": float(r.skill) * ease_factor(data, index),
 		"bot_style": str(r.style),
 		"bot_level": int(stats.level),
 		"bot_stats": stats,
@@ -186,6 +216,8 @@ static func match_config(index: int, data: Dictionary) -> Dictionary:
 static func record_win(data: Dictionary, index: int) -> int:
 	if not data.get("campaign") is Dictionary:
 		data["campaign"] = {"beaten": 0}
+	if data.campaign.get("streak") is Dictionary:
+		data.campaign.streak.erase(str(index))
 	if index == beaten(data) and index < RIVALS.size():
 		data.campaign.beaten = index + 1
 		return first_win_bonus(index)

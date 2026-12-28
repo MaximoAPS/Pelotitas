@@ -24,6 +24,7 @@ func _ready() -> void:
 	await get_tree().create_timer(0.8).timeout
 	# Versión para portales: se entra directo a pelear contra el próximo rival del torneo.
 	# El menú queda a mano desde la pausa y desde la pantalla de resultados.
+	_read_accel_param()
 	Progression.ensure_roster()
 	var data := Progression.selected_pelotita()
 	Game.match_config = Campaign.match_config(Campaign.next_index(data), data)
@@ -32,3 +33,14 @@ func _ready() -> void:
 		mode = DueloPorVida.new()
 	Game.start_duel(mode)
 	Ui.go("res://scenes/duel/arena_duelo.tscn")
+
+
+## Vista previa: ?acel=1, 3 o 5 cambia cuántas veces más rápido acelera la pelotita que con 0,6 s.
+func _read_accel_param() -> void:
+	if not OS.has_feature("web"):
+		return
+	var q = JavaScriptBridge.eval("new URLSearchParams(window.location.search).get('acel') || ''", true)
+	var m := float(str(q)) if str(q).is_valid_float() else 0.0
+	if m >= 1.0 and m <= 10.0:
+		GameRules.ACCEL_TIME_TO_MAX = 0.6 / m
+		print("[Boot] aceleración x%s (%.2f s hasta la velocidad máxima)" % [str(q), GameRules.ACCEL_TIME_TO_MAX])

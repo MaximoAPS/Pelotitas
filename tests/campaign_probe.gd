@@ -20,6 +20,8 @@ var hp_left := 0
 
 
 func _ready() -> void:
+	if OS.get_environment("PROBE_ACCEL_TIME") != "":
+		GameRules.ACCEL_TIME_TO_MAX = float(OS.get_environment("PROBE_ACCEL_TIME"))
 	Progression.roster_path = "user://test_roster_campaign.cfg"
 	var a := OS.get_cmdline_user_args()
 	n = int(a[0]); rival = int(a[1]); level = int(a[2]); pskill = float(a[3])
@@ -63,6 +65,8 @@ func _start() -> void:
 	var d := _make_player()
 	Game.current_state = Game.GameState.MAIN_MENU
 	Game.match_config = Campaign.match_config(rival, d)
+	if OS.get_environment("PROBE_RIVAL_EASE") != "":
+		Game.match_config.bot_skill = float(Game.match_config.bot_skill) * float(OS.get_environment("PROBE_RIVAL_EASE"))
 	var mc: Dictionary = Game.match_config
 	if OS.has_environment("PROBE_RANK"):
 		for id in mc.bot_kit.ranks:

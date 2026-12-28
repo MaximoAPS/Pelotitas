@@ -733,9 +733,17 @@ func _on_duel_ended(winner_id: int) -> void:
 		opp_level = _online_rival_level()
 	var bonus := 0
 	var camp := int(Game.match_config.get("campaign_index", -1))
-	if won and camp >= 0 and not Net.is_networked():
-		bonus = Campaign.record_win(Progression.selected_pelotita(), camp)
-	var result: Dictionary = Progression.award_xp_for_match(Progression.selected_id, won, opp_level, bonus)
+	var mult := 1
+	if camp >= 0 and not Net.is_networked():
+		var beaten_before := Campaign.beaten(Progression.selected_pelotita())
+		if won:
+			bonus = Campaign.record_win(Progression.selected_pelotita(), camp)
+		else:
+			Campaign.record_loss(Progression.selected_pelotita(), camp)
+		# Solo la primera victoria contra un rival da XP simple; derrotas y repeticiones, el doble.
+		if not (won and Campaign.beaten(Progression.selected_pelotita()) > beaten_before):
+			mult = GameRules.REPEAT_XP_MULT
+	var result: Dictionary = Progression.award_xp_for_match(Progression.selected_id, won, opp_level, bonus, mult)
 	result["bonus"] = bonus
 	if camp >= 0 and not Net.is_networked():
 		result["campaign_index"] = camp

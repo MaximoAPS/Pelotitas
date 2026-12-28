@@ -109,15 +109,44 @@ func mod(key: String, default_value: float = 1.0) -> float:
 	return float(mods.get(key, default_value))
 
 
+var _drive_v: Vector2 = Vector2.ZERO  # velocidad que dejó el último _apply_drive
+var _push_t: float = 0.0  # tiempo que queda con física de empujón (control directo)
+
+
 ## Pad + friction. Parallel accel cannot be positive while faster than vmax.
 func _apply_drive(input_dir: Vector2, delta: float) -> void:
 	var max_speed := _max_speed_px()
+	if GameRules.DIRECT_CONTROL:
+		# Si la velocidad cambió mucho sin que la toque la palanca, fue un empujón: se respeta un rato.
+		# Las fuerzas que siguen actuando (un Remolino que atrae, una corriente) también se respetan.
+		var ext := (velocity - _drive_v).length()
+		if ext > max_speed * GameRules.PUSH_DETECT_FRAC:
+			_push_t = GameRules.PUSH_KEEP_TIME
+		elif ext > max_speed * 0.02:
+			_push_t = maxf(_push_t, 0.15)
+		_push_t = maxf(0.0, _push_t - delta)
+		if _push_t <= 0.0 and velocity.length() <= max_speed * 1.02:
+			var puddle := Projectile.PUDDLE_ACCEL if puddle_t > 0.0 else 1.0
+			var mag := clampf(input_dir.length(), 0.0, 1.0)
+			var target := input_dir.normalized() * max_speed * mag if mag > 0.01 else Vector2.ZERO
+			var rate := _acceleration(max_speed) if mag > 0.01 else max_speed / GameRules.BRAKE_TIME * puddle
+			velocity = velocity.move_toward(target, rate * delta)
+			_drive_v = velocity
+			return
+	_apply_drive_classic(input_dir, max_speed, delta)
+	_drive_v = velocity
+
+
+func _apply_drive_classic(input_dir: Vector2, max_speed: float, delta: float) -> void:
 	var effective_accel := _acceleration(max_speed)
 	# Más rápido que vmax (después de un choque o un empujón): el stick empuja como antes,
 	# así el arranque ágil no frena ni estira los golpes contra pelotitas y paredes.
 	var slow_down := GameRules.overspeed_decel(max_speed) * (Projectile.PUDDLE_ACCEL if puddle_t > 0.0 else 1.0)
 	if velocity.length() > max_speed:
 		effective_accel = minf(effective_accel, slow_down)
+	if GameRules.DIRECT_CONTROL:
+		# Mientras dura un empujón, la palanca empuja como antes (0,6 s), así el golpe no se anula.
+		effective_accel = minf(effective_accel, max_speed / GameRules.PUSH_PAD_TIME)
 	var had_input := input_dir.length() > 0.01
 	var dir := input_dir.normalized() if had_input else Vector2.ZERO
 	var a_net := GameRules.compose_drive_accel(velocity, dir, max_speed, effective_accel, slow_down)

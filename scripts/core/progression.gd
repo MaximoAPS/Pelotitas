@@ -77,7 +77,7 @@ func grant_experience(pelotita_id: String, amount: int) -> void:
 
 
 ## bonus: XP extra al ganar (primera victoria contra un rival de la campaña).
-func award_xp_for_match(pelotita_id: String, won: bool, opponent_level: int, bonus: int = 0) -> Dictionary:
+func award_xp_for_match(pelotita_id: String, won: bool, opponent_level: int, bonus: int = 0, mult: int = 1) -> Dictionary:
 	var xp_gained: int = GameRules.XP_LOSS
 	if not pelotitas_data.has(pelotita_id):
 		return {"xp_gained": 0, "level_ups": [], "capped": false}
@@ -87,6 +87,7 @@ func award_xp_for_match(pelotita_id: String, won: bool, opponent_level: int, bon
 		data["wins"] = int(data.get("wins", 0)) + 1
 	else:
 		data["losses"] = int(data.get("losses", 0)) + 1
+	xp_gained *= maxi(mult, 1)
 	var before_level: int = data.level
 	grant_experience(pelotita_id, xp_gained)
 	var level_ups: Array[int] = []
